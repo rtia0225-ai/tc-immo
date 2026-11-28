@@ -3,6 +3,7 @@ import ReviewList from "@/components/ReviewList";
 import PhotoCarousel from "@/components/PhotoCarousel";
 import EngineerFeeSimulator from "@/components/EngineerFeeSimulator";
 import ArchitectFeeSimulator from "@/components/ArchitectFeeSimulator";
+import ChefDeChantierFeeSimulator from "@/components/ChefDeChantierFeeSimulator";
 import Link from "next/link";
 import {
   SINGLE_INSTALLMENT_TRADES,
@@ -313,9 +314,9 @@ export default async function ArtisanProfilePage({ params }) {
         </div>
 
         <div className="space-y-4">
-          {/* Simulateur de prix : pour l'instant réservé à l'architecte et
-              à l'ingénieur (seuls métiers pour lesquels il a été conçu et
-              validé). */}
+          {/* Simulateur de prix : pour l'instant réservé à l'architecte, à
+              l'ingénieur et au chef de chantier (seuls métiers pour
+              lesquels il a été conçu et validé). */}
           {artisan.trade === "Architecture" ? (
             <div className="rounded-lg bg-white shadow-card p-5">
               <p className="text-xs font-bold uppercase tracking-wide text-gray-400">Combien coûte un architecte ?</p>
@@ -330,6 +331,18 @@ export default async function ArtisanProfilePage({ params }) {
               <p className="mt-0.5 text-[11px] text-gray-400">Estimez ses honoraires en 30 secondes.</p>
               <div className="mt-3">
                 <EngineerFeeSimulator />
+              </div>
+            </div>
+          ) : artisan.trade === "Chef de chantier" ? (
+            <div className="rounded-lg bg-white shadow-card p-5">
+              <p className="text-xs font-bold uppercase tracking-wide text-gray-400">
+                Combien coûte un chef de chantier ?
+              </p>
+              <p className="mt-0.5 text-[11px] text-gray-400">
+                Estimez le coût de son équipe (gros œuvre) en 30 secondes.
+              </p>
+              <div className="mt-3">
+                <ChefDeChantierFeeSimulator />
               </div>
             </div>
           ) : (
