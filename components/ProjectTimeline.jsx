@@ -1,4 +1,4 @@
-import { toggleMilestone, releasePayment, uploadDeliverable } from "@/app/projects/milestones-actions";
+import { toggleMilestone, uploadDeliverable } from "@/app/projects/milestones-actions";
 import FileInputButton from "@/components/FileInputButton";
 import { SINGLE_INSTALLMENT_TRADES, FINAL_DOCUMENT_TRADES } from "@/lib/constants";
 
@@ -80,13 +80,12 @@ export default function ProjectTimeline({
                   )
                 )}
                 {isActive && !isArtisan && m.is_completed && !m.paid_at && (
-                  <form action={releasePayment} className="mt-1.5">
-                    <input type="hidden" name="milestoneId" value={m.id} />
-                    <input type="hidden" name="projectId" value={projectId} />
-                    <button type="submit" className="text-[11px] font-bold text-forest hover:underline">
-                      Confirmer le virement
-                    </button>
-                  </form>
+                  <a
+                    href={`/projects/${projectId}/milestones/${m.id}/payer`}
+                    className="mt-1.5 inline-block rounded-md bg-forest px-2.5 py-1 text-[11px] font-bold text-white"
+                  >
+                    Effectuer le paiement
+                  </a>
                 )}
               </div>
               {i < milestones.length - 1 && (

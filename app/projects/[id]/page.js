@@ -8,7 +8,7 @@ import {
   validateParticipantMilestoneSchedule,
   requestParticipantMilestoneChanges,
 } from "../actions";
-import { addExternalProvider, removeExternalProvider, releasePayment } from "../milestones-actions";
+import { addExternalProvider, removeExternalProvider } from "../milestones-actions";
 import { DEFAULT_MILESTONES_BY_TRADE, SINGLE_INSTALLMENT_TRADES, FINAL_DOCUMENT_TRADES, CONSTRUCTION_SERVICES } from "@/lib/constants";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -837,16 +837,12 @@ export default async function ProjectPage({ params, searchParams }) {
                       </div>
                       <div className="flex shrink-0 items-center gap-2">
                         {isClient && !m.paid_at && (
-                          <form action={releasePayment}>
-                            <input type="hidden" name="milestoneId" value={m.id} />
-                            <input type="hidden" name="projectId" value={project.id} />
-                            <SubmitButton
-                              pendingLabel="…"
-                              className="rounded-md bg-brand px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-dark"
-                            >
-                              Je confirme avoir payé
-                            </SubmitButton>
-                          </form>
+                          <Link
+                            href={`/projects/${project.id}/milestones/${m.id}/payer`}
+                            className="rounded-md bg-forest px-3 py-1.5 text-xs font-bold text-white hover:bg-forest-dark"
+                          >
+                            Effectuer le paiement
+                          </Link>
                         )}
                         {m.declared_by_id === user.id && !m.paid_at && (
                           <form action={removeExternalProvider}>
@@ -919,16 +915,12 @@ export default async function ProjectPage({ params, searchParams }) {
                         </p>
                       </div>
                       {isClient && !m.paid_at && (
-                        <form action={releasePayment}>
-                          <input type="hidden" name="milestoneId" value={m.id} />
-                          <input type="hidden" name="projectId" value={project.id} />
-                          <SubmitButton
-                            pendingLabel="…"
-                            className="shrink-0 rounded-md bg-brand px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-dark"
-                          >
-                            Je confirme avoir payé
-                          </SubmitButton>
-                        </form>
+                        <Link
+                          href={`/projects/${project.id}/milestones/${m.id}/payer`}
+                          className="shrink-0 rounded-md bg-forest px-3 py-1.5 text-xs font-bold text-white hover:bg-forest-dark"
+                        >
+                          Effectuer le paiement
+                        </Link>
                       )}
                     </li>
                   ))}
