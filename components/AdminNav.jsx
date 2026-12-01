@@ -3,6 +3,7 @@ import Link from "next/link";
 const LINKS = [
   { href: "/admin/artisans", label: "Professionnels" },
   { href: "/admin/artisan-invites", label: "Inviter un professionnel" },
+  { href: "/admin/testers", label: "Liens testeurs" },
   { href: "/admin/pending", label: "En attente" },
   { href: "/admin/documents", label: "Documents à vérifier" },
   { href: "/admin/activity", label: "Parcours des clients" },
