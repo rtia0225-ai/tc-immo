@@ -17,39 +17,22 @@ async function requireAdmin() {
   return { supabase, user };
 }
 
+// Rose ne renseigne rien sur la personne elle-même : le lien généré pointe
+// vers le vrai formulaire d'inscription, où le professionnel saisit
+// lui-même toutes ses informations. Le seul effet de l'invitation est de
+// sauter l'étape "rendez-vous visio" (déjà fait par Rose en direct) et de
+// marquer le compte comme déjà approuvé.
 export async function createArtisanInvite(formData) {
   const { supabase, user } = await requireAdmin();
 
-  const fullName = (formData.get("fullName") || "").trim();
-  const phone = (formData.get("phone") || "").trim() || null;
-  const trade = formData.get("trade") || null;
-  const city = (formData.get("city") || "").trim() || null;
-  const services = formData.getAll("services");
-  const bio = (formData.get("bio") || "").trim() || null;
-  const yearsExperience = formData.get("yearsExperience") ? Number(formData.get("yearsExperience")) : null;
-  const pricingInfo = (formData.get("pricingInfo") || "").trim() || null;
-  const mobileMoneyOperator = formData.get("mobileMoneyOperator") || null;
-  const mobileMoneyNumber = (formData.get("mobileMoneyNumber") || "").trim() || null;
+  const note = (formData.get("note") || "").trim() || null;
   const preApproved = formData.get("preApproved") === "on";
-
-  if (!fullName) {
-    redirect("/admin/artisan-invites?error=" + encodeURIComponent("Le nom complet est obligatoire."));
-  }
 
   const token = crypto.randomBytes(18).toString("base64url");
 
   const { error } = await supabase.from("artisan_invites").insert({
     token,
-    full_name: fullName,
-    phone,
-    trade,
-    city,
-    services,
-    bio,
-    years_experience: yearsExperience,
-    pricing_info: pricingInfo,
-    mobile_money_operator: mobileMoneyOperator,
-    mobile_money_number: mobileMoneyNumber,
+    note,
     pre_approved: preApproved,
     created_by: user.id,
   });

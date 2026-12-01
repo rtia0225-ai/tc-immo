@@ -7,11 +7,27 @@ import RecruiterSelect from "@/components/RecruiterSelect";
 import CountryAndCitySelect from "@/components/CountryAndCitySelect";
 import PasswordField from "@/components/PasswordField";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export default async function SignupPage({ searchParams }) {
   const role = searchParams?.role; // 'client' ou 'artisan', choisi à l'étape précédente
   const redirectTo = searchParams?.redirect || "";
   const qs = redirectTo ? `&redirect=${encodeURIComponent(redirectTo)}` : "";
+
+  // Lien d'invitation envoyé par Rose à un professionnel déjà rencontré :
+  // saute l'étape rendez-vous visio, compte approuvé directement.
+  const inviteToken = searchParams?.invite || null;
+  let inviteValid = false;
+  if (inviteToken) {
+    const admin = createAdminClient();
+    const { data: invite } = await admin
+      .from("artisan_invites")
+      .select("id")
+      .eq("token", inviteToken)
+      .is("used_at", null)
+      .maybeSingle();
+    inviteValid = !!invite;
+  }
 
   let technicians = [];
   let interviewSlots = [];
@@ -96,9 +112,16 @@ export default async function SignupPage({ searchParams }) {
         </div>
       )}
 
+      {inviteValid && (
+        <p className="mt-3 rounded-lg bg-forest-light p-3 text-xs font-semibold text-forest-dark">
+          ✅ Invitation reconnue — pas de rendez-vous visio à réserver, votre compte sera directement approuvé.
+        </p>
+      )}
+
       <form action={signup} className="mt-6 flex flex-col gap-8">
         <input type="hidden" name="role" value={role} />
         <input type="hidden" name="redirect" value={redirectTo} />
+        {inviteValid && <input type="hidden" name="inviteToken" value={inviteToken} />}
 
         {/* --- Compte --- */}
         <div className="flex flex-col gap-4">
@@ -211,7 +234,7 @@ export default async function SignupPage({ searchParams }) {
                 Profil visible par les clients
               </p>
 
-              <ArtisanRegistrationExtras interviewSlots={interviewSlots} />
+              <ArtisanRegistrationExtras interviewSlots={interviewSlots} skipInterview={inviteValid} />
 
               <div>
                 <label className="mb-2 block text-sm font-medium">Mobilité</label>

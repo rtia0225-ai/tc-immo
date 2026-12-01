@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { redirect } from "next/navigation";
 import { ensureProfile } from "@/lib/ensureProfile";
 import { toAuthIdentity } from "@/lib/authIdentity";
@@ -61,6 +62,23 @@ export async function signup(formData) {
   const mobileMoneyNumber = formData.get("mobileMoneyNumber");
   const recruitedByTechnicianId = formData.get("recruitedByTechnicianId") || null;
   const interviewSlotId = formData.get("interviewSlotId") || null;
+  const inviteTokenRaw = formData.get("inviteToken") || null;
+
+  // Un lien d'invitation envoyé par Rose à un professionnel déjà rencontré
+  // en direct : on revérifie le jeton côté serveur (jamais confiance dans
+  // un champ caché du formulaire) avant de sauter l'entretien et
+  // d'approuver directement le compte.
+  let invite = null;
+  if (role === "artisan" && inviteTokenRaw) {
+    const admin = createAdminClient();
+    const { data } = await admin
+      .from("artisan_invites")
+      .select("id")
+      .eq("token", inviteTokenRaw)
+      .is("used_at", null)
+      .maybeSingle();
+    invite = data || null;
+  }
 
   // Ce que le client verra (description, tarification) ne doit jamais
   // contenir de numéro de téléphone, même règle que la messagerie.
@@ -118,7 +136,8 @@ export async function signup(formData) {
         mobile_money_operator: mobileMoneyOperator,
         mobile_money_number: mobileMoneyNumber,
         recruited_by_technician_id: recruitedByTechnicianId,
-        interview_slot_id: interviewSlotId,
+        interview_slot_id: invite ? null : interviewSlotId,
+        invite_token: invite ? inviteTokenRaw : null,
       },
     },
   });
@@ -156,8 +175,9 @@ export async function signup(formData) {
       country,
       emergency_contact_name: emergencyContactName,
       emergency_contact_phone: emergencyContactPhone,
-      // Seuls les professionnels passent par une validation manuelle.
-      approval_status: role === "artisan" ? "pending" : "approved",
+      // Seuls les professionnels passent par une validation manuelle,
+      // sauf via un lien d'invitation (déjà vérifié par Rose en direct).
+      approval_status: role === "artisan" && !invite ? "pending" : "approved",
     });
 
     if (role === "artisan") {
@@ -178,8 +198,9 @@ export async function signup(formData) {
 
     // Réservation immédiate du créneau d'entretien, si applicable et si
     // une session existe déjà. Filet de sécurité dans ensureProfile()
-    // sinon (cas d'une confirmation d'email en attente).
-    if (interviewSlotId) {
+    // sinon (cas d'une confirmation d'email en attente). Jamais pour un
+    // compte créé via une invitation (pas d'entretien dans ce cas).
+    if (interviewSlotId && !invite) {
       const { error: bookingError } = await supabase.from("interview_bookings").insert({
         applicant_id: userId,
         slot_id: interviewSlotId,
@@ -187,6 +208,14 @@ export async function signup(formData) {
       if (!bookingError) {
         await supabase.from("interview_slots").update({ is_booked: true }).eq("id", interviewSlotId);
       }
+    }
+
+    if (invite) {
+      const admin = createAdminClient();
+      await admin
+        .from("artisan_invites")
+        .update({ used_at: new Date().toISOString(), user_id: userId })
+        .eq("id", invite.id);
     }
   }
 
