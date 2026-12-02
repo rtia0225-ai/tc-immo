@@ -56,11 +56,11 @@ export default function ConversationMessageForm({ conversationId, projectId, cur
   }
 
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex min-w-0 flex-1 flex-col gap-1">
       <form ref={formRef} onSubmit={handleSubmit} className="flex items-center gap-2">
         {projectId && (
           <label
-            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-gray-100 text-sm hover:bg-gray-200"
+            className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-gray-100 text-sm hover:bg-gray-200"
             title="Joindre un document"
           >
             📎
@@ -71,14 +71,22 @@ export default function ConversationMessageForm({ conversationId, projectId, cur
           id="conversation-message-input"
           name="content"
           placeholder="Écrivez votre message..."
-          className="flex-1 rounded-lg border border-gray-300 p-2"
+          className="w-full min-w-0 flex-1 rounded-full border border-gray-300 px-4 py-2.5"
         />
         <button
           type="submit"
           disabled={sending}
-          className="rounded-lg bg-brand px-4 py-2 text-white hover:bg-brand-dark disabled:opacity-60"
+          aria-label="Envoyer"
+          title="Envoyer"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand text-white hover:bg-brand-dark disabled:opacity-60"
         >
-          {sending ? "..." : "Envoyer"}
+          {sending ? (
+            <span className="text-xs">···</span>
+          ) : (
+            <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5 translate-x-[1px]">
+              <path d="M3.4 20.6c-.3.1-.6.1-.8-.1-.3-.2-.4-.5-.3-.8l2-7.2-2-7.2c-.1-.3 0-.6.3-.8.2-.2.5-.2.8-.1l17.4 8.1c.3.1.4.4.4.6s-.2.5-.4.6L3.4 20.6zm1.4-7.1l12.9-.5-12.9-.5-1.4-5.1L18 12 4.4 17.6l1.4-4.1z" />
+            </svg>
+          )}
         </button>
       </form>
       {error && <p className="text-xs text-red-600">{error}</p>}
