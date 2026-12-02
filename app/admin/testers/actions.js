@@ -32,11 +32,16 @@ export async function createTesterAccount(formData) {
   const password = crypto.randomBytes(18).toString("base64url");
   const fullName = label || `Testeur ${suffix}`;
 
+  // Un déclencheur en base de données (handle_new_user) crée déjà
+  // automatiquement le profil "client" (approuvé) dès que le compte auth
+  // est créé, à partir de ces métadonnées — il ne faut pas réinsérer un
+  // profil nous-mêmes ensuite, sinon ça entre en conflit (clé déjà prise)
+  // avec la ligne que le déclencheur vient de créer.
   const { data: created, error: createError } = await admin.auth.admin.createUser({
     email,
     password,
     email_confirm: true,
-    user_metadata: { full_name: fullName, role: "client" },
+    user_metadata: { full_name: fullName, role: "client", country: "Côte d'Ivoire" },
   });
 
   if (createError || !created?.user) {
@@ -44,19 +49,6 @@ export async function createTesterAccount(formData) {
   }
 
   const newUserId = created.user.id;
-
-  const { error: profileError } = await admin.from("profiles").insert({
-    id: newUserId,
-    full_name: fullName,
-    role: "client",
-    country: "Côte d'Ivoire",
-    approval_status: "approved",
-  });
-
-  if (profileError) {
-    await admin.auth.admin.deleteUser(newUserId);
-    redirect("/admin/testers?error=" + encodeURIComponent(profileError.message));
-  }
 
   const token = crypto.randomBytes(18).toString("base64url");
   const { error: tokenError } = await admin.from("tester_accounts").insert({
