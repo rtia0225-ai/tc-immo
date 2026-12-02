@@ -63,12 +63,17 @@ export default async function ArtisansPage({ searchParams }) {
     .select(
       `id, trade, bio, years_experience, is_verified, pricing_info,
        services, projects_completed, mobility_scope, mobility_cities,
-       profiles ( full_name, city, avatar_url, approval_status )`
+       profiles ( full_name, city, avatar_url, approval_status, is_test_bot )`
     )
     .eq("is_suspended", false)
     .order("is_verified", { ascending: false });
 
-  let artisans = (allArtisans || []).filter((a) => a.profiles?.approval_status === "approved");
+  // Les comptes "professionnels de test" (liens testeurs) ne doivent
+  // jamais apparaître dans les résultats publics — seulement accessibles
+  // via leur lien direct donné aux testeurs.
+  let artisans = (allArtisans || []).filter(
+    (a) => a.profiles?.approval_status === "approved" && !a.profiles?.is_test_bot
+  );
 
   artisans = artisans.filter((a) => {
     const matchesTrade =

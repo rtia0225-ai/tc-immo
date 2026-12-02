@@ -7,8 +7,11 @@ export default async function sitemap() {
 
   const { data: artisans } = await supabase
     .from("artisan_profiles")
-    .select("id")
+    .select("id, profiles ( is_test_bot )")
     .eq("is_suspended", false);
+  // Les comptes "professionnels de test" (liens testeurs) ne doivent
+  // jamais être indexés par les moteurs de recherche.
+  const realArtisans = (artisans || []).filter((a) => !a.profiles?.is_test_bot);
 
   const { data: ressources } = await supabase
     .from("page_sections")
@@ -25,7 +28,7 @@ export default async function sitemap() {
     { url: `${BASE_URL}/contact`, priority: 0.5 },
   ].map((p) => ({ ...p, lastModified: new Date() }));
 
-  const artisanPages = (artisans || []).map((a) => ({
+  const artisanPages = realArtisans.map((a) => ({
     url: `${BASE_URL}/artisans/${a.id}`,
     lastModified: new Date(),
     priority: 0.6,

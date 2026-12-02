@@ -49,9 +49,12 @@ export default async function HomePage() {
 
   const { data: allArtisans } = await supabase
     .from("artisan_profiles")
-    .select(`id, trade, is_verified, years_experience, services, mobility_scope, profiles!inner ( full_name, city, avatar_url, approval_status )`)
+    .select(`id, trade, is_verified, years_experience, services, mobility_scope, profiles!inner ( full_name, city, avatar_url, approval_status, is_test_bot )`)
     .eq("is_suspended", false)
     .eq("profiles.approval_status", "approved")
+    // Les comptes "professionnels de test" (liens testeurs) ne doivent
+    // jamais apparaître en vitrine sur l'accueil.
+    .eq("profiles.is_test_bot", false)
     .order("is_verified", { ascending: false });
 
   // Mélange en alternance par métier (1 maçon, 1 architecte, 1

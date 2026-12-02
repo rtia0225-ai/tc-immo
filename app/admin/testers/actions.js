@@ -68,6 +68,95 @@ export async function createTesterAccount(formData) {
   redirect("/admin/testers?created=" + token);
 }
 
+const BOT_TRADES = {
+  architecte: {
+    trade: "Architecture",
+    label: "Architecte",
+    bio: "Architecte spécialisé dans les projets résidentiels en Côte d'Ivoire, suivi de la conception jusqu'au permis de construire.",
+  },
+  ingenieur: {
+    trade: "Ingénieur génie civil",
+    label: "Ingénieur génie civil",
+    bio: "Ingénieur génie civil, études de structure et plans de ferraillage pour constructions résidentielles.",
+  },
+  technicien: {
+    trade: "Chef de chantier",
+    label: "Chef de chantier",
+    bio: "Chef de chantier expérimenté, suivi quotidien de l'avancement des travaux sur site.",
+  },
+};
+
+// Crée un compte professionnel "robot" (architecte, ingénieur ou chef de
+// chantier) qui répond et agit automatiquement à la place d'un vrai
+// professionnel : réponse aux messages, dépôt des livrables et validation
+// des étapes dès que le client paie, confirmation des rendez-vous proposés
+// — tout sauf l'appel vidéo lui-même (cf. déclencheurs en base de données).
+// Ce compte est un vrai professionnel approuvé, mais marqué is_test_bot
+// pour ne jamais apparaître dans les recherches publiques : seul un
+// testeur qui a le lien direct de son profil peut le trouver.
+export async function createBotProfile(formData) {
+  const { user } = await requireAdmin();
+  const admin = createAdminClient();
+
+  const kind = formData.get("kind");
+  const preset = BOT_TRADES[kind];
+  if (!preset) {
+    redirect("/admin/testers?error=" + encodeURIComponent("Métier de professionnel de test invalide."));
+  }
+
+  const customName = (formData.get("fullName") || "").trim();
+  const suffix = crypto.randomBytes(4).toString("hex");
+  const email = `bot.${kind}.${suffix}@tc-immo-test.local`;
+  const password = crypto.randomBytes(18).toString("base64url");
+  const fullName = customName || `${preset.label} (test)`;
+  const phone = `+225${String(Math.floor(1000000000 + Math.random() * 8999999999)).slice(0, 10)}`;
+
+  const { data: created, error: createError } = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: {
+      full_name: fullName,
+      role: "artisan",
+      phone,
+      country: "Côte d'Ivoire",
+      trade: preset.trade,
+      bio: preset.bio,
+      years_experience: "8",
+      mobility_scope: "all",
+    },
+  });
+
+  if (createError || !created?.user) {
+    redirect("/admin/testers?error=" + encodeURIComponent(createError?.message || "Création du professionnel de test impossible"));
+  }
+
+  const newUserId = created.user.id;
+
+  // Le déclencheur handle_new_user crée déjà le profil (en attente, car
+  // artisan) et la fiche artisan_profiles correspondante : on approuve et
+  // on marque le compte comme professionnel de test, invisible du public.
+  const { error: updateError } = await admin
+    .from("profiles")
+    .update({ approval_status: "approved", is_test_bot: true })
+    .eq("id", newUserId);
+
+  if (updateError) {
+    await admin.auth.admin.deleteUser(newUserId);
+    redirect("/admin/testers?error=" + encodeURIComponent(updateError.message));
+  }
+
+  redirect("/admin/testers?botCreated=" + newUserId);
+}
+
+export async function deleteBotProfile(formData) {
+  const id = formData.get("id");
+  await requireAdmin();
+  const admin = createAdminClient();
+  await admin.auth.admin.deleteUser(id);
+  redirect("/admin/testers");
+}
+
 // Supprime complètement un compte testeur (le lien et le compte client
 // lui-même, pour ne pas laisser traîner des comptes de test inutilisés).
 export async function deleteTesterAccount(formData) {
