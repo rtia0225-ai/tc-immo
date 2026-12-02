@@ -52,16 +52,22 @@ export default async function ArtisanProfilePage({ params }) {
   let viewerIsArtisan = false;
   let isOwnProfile = false;
   let viewerIsAdmin = false;
+  let viewerIsTester = false;
   if (user) {
     const { data: viewerProfile } = await supabase
       .from("profiles")
-      .select("role, is_admin")
+      .select("role, is_admin, is_tester")
       .eq("id", user.id)
       .single();
     viewerIsArtisan = viewerProfile?.role === "artisan";
     isOwnProfile = user.id === id;
     viewerIsAdmin = !!viewerProfile?.is_admin;
+    viewerIsTester = !!viewerProfile?.is_tester;
   }
+  // Un compte testeur doit pouvoir suivre tout le parcours réel (contacter,
+  // démarrer un projet) comme un admin qui teste, pas atterrir sur la page
+  // "pas encore disponible" prévue pour les vrais visiteurs en pré-ouverture.
+  const viewerCanAct = viewerIsAdmin || viewerIsTester;
 
   const { data: artisan } = await supabase
     .from("artisan_profiles")
@@ -246,7 +252,7 @@ export default async function ArtisanProfilePage({ params }) {
                 au lieu de boutons séparés par type d'action. */}
             <Link
               href={
-                viewerIsAdmin
+                viewerCanAct
                   ? `/messages/new?artisan=${artisan.technician?.id || artisan.id}&regarding=${artisan.id}`
                   : `/interet?type=contact&artisan=${artisan.technician?.id || artisan.id}&regarding=${artisan.id}`
               }
@@ -254,9 +260,9 @@ export default async function ArtisanProfilePage({ params }) {
             >
               Contacter
             </Link>
-            {(!viewerIsArtisan || viewerIsAdmin) && (
+            {(!viewerIsArtisan || viewerCanAct) && (
               <Link
-                href={viewerIsAdmin ? `/projects/new?artisan=${artisan.id}` : `/interet?type=project&artisan=${artisan.id}`}
+                href={viewerCanAct ? `/projects/new?artisan=${artisan.id}` : `/interet?type=project&artisan=${artisan.id}`}
                 className="rounded-md bg-forest px-4 py-3 text-center text-sm font-bold text-white hover:bg-forest-dark"
               >
                 Démarrer un projet
