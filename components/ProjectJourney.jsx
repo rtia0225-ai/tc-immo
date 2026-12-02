@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { toggleMilestone, releasePayment, uploadDeliverable, shareDossier, addMilestoneSplit, removeMilestoneSplit } from "@/app/projects/milestones-actions";
+import { toggleMilestone, uploadDeliverable, shareDossier, addMilestoneSplit, removeMilestoneSplit } from "@/app/projects/milestones-actions";
 import { markAppointmentCompleted } from "@/app/appointments/actions";
 import { requestAddition, reviewAdditionRequest } from "@/app/projects/activityActions";
 import FileInputButton from "@/components/FileInputButton";
@@ -631,13 +631,12 @@ export default function ProjectJourney({
                 })()}
 
                 {isClient && !m.paid_at && (m.deliverables || []).length > 0 && (m.deliverables || []).every((d) => (d.files || []).some((f) => f.signedUrl)) && (
-                  <form action={releasePayment} className="mt-1">
-                    <input type="hidden" name="milestoneId" value={m.id} />
-                    <input type="hidden" name="projectId" value={projectId} />
-                    <SubmitButton className="text-xs font-bold text-forest hover:underline" pendingLabel="Confirmation...">
-                      Confirmer le virement effectué
-                    </SubmitButton>
-                  </form>
+                  <Link
+                    href={`/projects/${projectId}/milestones/${m.id}/payer`}
+                    className="mt-1 inline-block w-fit rounded-lg bg-forest px-3 py-1.5 text-xs font-bold text-white hover:bg-forest-dark"
+                  >
+                    💳 Effectuer le virement
+                  </Link>
                 )}
 
                 {isArtisan && (
