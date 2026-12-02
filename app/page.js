@@ -47,15 +47,29 @@ export default async function HomePage() {
   const heroTitle = heroSection?.title || "Construisez chez vous, en toute sécurité, depuis n'importe où";
   const heroSubtitle = heroSection?.body || "TCHolding-Immo connecte la diaspora à des professionnels vérifiés en Côte d'Ivoire.";
 
-  const { data: allArtisans } = await supabase
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  let viewerIsTester = false;
+  if (user) {
+    const { data: viewerProfile } = await supabase.from("profiles").select("is_tester").eq("id", user.id).maybeSingle();
+    viewerIsTester = !!viewerProfile?.is_tester;
+  }
+
+  let artisansQuery = supabase
     .from("artisan_profiles")
     .select(`id, trade, is_verified, years_experience, services, mobility_scope, profiles!inner ( full_name, city, avatar_url, approval_status, is_test_bot )`)
     .eq("is_suspended", false)
-    .eq("profiles.approval_status", "approved")
-    // Les comptes "professionnels de test" (liens testeurs) ne doivent
-    // jamais apparaître en vitrine sur l'accueil.
-    .eq("profiles.is_test_bot", false)
-    .order("is_verified", { ascending: false });
+    .eq("profiles.approval_status", "approved");
+
+  // Les comptes "professionnels de test" n'apparaissent en vitrine que pour
+  // un compte testeur connecté — jamais pour un vrai client ou un visiteur.
+  if (!viewerIsTester) {
+    artisansQuery = artisansQuery.eq("profiles.is_test_bot", false);
+  }
+
+  const { data: allArtisans } = await artisansQuery.order("is_verified", { ascending: false });
 
   // Mélange en alternance par métier (1 maçon, 1 architecte, 1
   // géomètre...), pour qu'un seul métier très représenté ne truste pas

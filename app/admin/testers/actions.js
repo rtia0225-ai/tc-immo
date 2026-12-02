@@ -50,6 +50,11 @@ export async function createTesterAccount(formData) {
 
   const newUserId = created.user.id;
 
+  // Marqué is_tester pour que les professionnels de test (architecte,
+  // ingénieur, chef de chantier) lui apparaissent dans les recherches —
+  // comme un vrai client, mais avec le jeu de pros fictifs visible en plus.
+  await admin.from("profiles").update({ is_tester: true }).eq("id", newUserId);
+
   const token = crypto.randomBytes(18).toString("base64url");
   const { error: tokenError } = await admin.from("tester_accounts").insert({
     token,
