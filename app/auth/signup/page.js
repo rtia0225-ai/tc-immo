@@ -94,12 +94,6 @@ export default async function SignupPage({ searchParams }) {
           ← Changer de profil
         </Link>
       </p>
-      {role === "artisan" && (
-        <p className="mt-2 text-sm text-gray-500">
-          Renseignez tout en une fois, votre profil sera complet dès la création du compte.
-        </p>
-      )}
-
       {searchParams?.error && (
         <div className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-600">
           <p>{searchParams.error}</p>
@@ -149,9 +143,6 @@ export default async function SignupPage({ searchParams }) {
                 placeholder="email@exemple.com"
                 className="w-full rounded-lg border border-gray-300 p-2"
               />
-              <p className="mt-1 text-xs text-gray-500">
-                L'inscription se fait obligatoirement par e-mail, pour pouvoir vous recontacter.
-              </p>
             </div>
           ) : (
             <div>
@@ -215,9 +206,6 @@ export default async function SignupPage({ searchParams }) {
                     Technicien qui vous a recommandé (si applicable)
                   </label>
                   <RecruiterSelect technicians={technicians} />
-                  <p className="mt-1 text-xs text-gray-500">
-                    C'est lui qui reçoit les demandes de contact des clients pour vous.
-                  </p>
                 </div>
               )}
             </div>
