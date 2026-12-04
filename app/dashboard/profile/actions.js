@@ -33,6 +33,38 @@ export async function saveHomeLocation(latitude, longitude) {
   return { success: true };
 }
 
+// NCC et RCCM (contrat architecte, article 3) : de simples numéros
+// déclaratifs, non sensibles — contrairement à l'attestation d'Ordre ou
+// à l'assurance, jamais bloqués.
+export async function updateProfessionalNumbers(formData) {
+  const supabase = createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/auth/login");
+
+  const professionalOrderNumber = formData.get("professionalOrderNumber");
+  const nccNumber = formData.get("nccNumber");
+  const rccmNumber = formData.get("rccmNumber");
+  const returnTo = formData.get("returnTo") || "/dashboard/infos";
+
+  const { error } = await supabase
+    .from("artisan_profiles")
+    .update({
+      professional_order_number: professionalOrderNumber?.trim() || null,
+      ncc_number: nccNumber?.trim() || null,
+      rccm_number: rccmNumber?.trim() || null,
+    })
+    .eq("id", user.id);
+
+  if (error) {
+    redirect(`${returnTo}${returnTo.includes("?") ? "&" : "?"}error=${encodeURIComponent(error.message)}`);
+  }
+
+  redirect(`${returnTo}${returnTo.includes("?") ? "&" : "?"}success=1`);
+}
+
 // Met à jour uniquement les informations personnelles et privées de
 // l'artisan (jamais visibles par le client) : identité, coordonnées,
 // moyen de paiement. Distinct du profil public ("Mon profil"), que le
@@ -53,6 +85,7 @@ export async function updatePersonalInfo(formData) {
   const city = formData.get("city");
   const mobileMoneyOperator = formData.get("mobileMoneyOperator");
   const mobileMoneyNumber = formData.get("mobileMoneyNumber");
+  const homeAddressText = formData.get("homeAddressText");
 
   const { data: updatedPersonal, error: personalError } = await supabase
     .from("profiles")
@@ -62,6 +95,7 @@ export async function updatePersonalInfo(formData) {
       emergency_contact_name: emergencyContactName,
       emergency_contact_phone: emergencyContactPhone,
       city,
+      home_address_text: homeAddressText?.trim() || null,
     })
     .eq("id", user.id)
     .select("id");

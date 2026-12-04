@@ -1,8 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { updatePersonalInfo } from "../profile/actions";
-import { uploadIdDocument } from "@/lib/idDocumentActions";
+import { updatePersonalInfo, updateProfessionalNumbers } from "../profile/actions";
+import { uploadIdDocument, uploadProfessionalOrderDocument, uploadInsuranceDocument } from "@/lib/idDocumentActions";
 import { CI_CITIES, ID_DOCUMENT_TYPES, MOBILE_MONEY_OPERATORS } from "@/lib/constants";
 import ShareLocationButton from "@/components/ShareLocationButton";
 import FileInputButton from "@/components/FileInputButton";
@@ -33,7 +33,9 @@ export default async function PersonalInfoPage({ searchParams }) {
 
   const { data: artisan } = await supabase
     .from("artisan_profiles")
-    .select("mobile_money_operator, mobile_money_number")
+    .select(
+      "mobile_money_operator, mobile_money_number, professional_order_number, professional_order_document_url, insurance_document_url, ncc_number, rccm_number"
+    )
     .eq("id", user.id)
     .single();
 
@@ -110,6 +112,81 @@ export default async function PersonalInfoPage({ searchParams }) {
         <p className="mt-2 text-xs text-gray-500">
           Carte nationale d'identité, passeport ou équivalent. Jamais visible par les clients.
         </p>
+      </section>
+
+      {/* Autres documents professionnels (attestation d'Ordre/qualification,
+          assurance) : mêmes champs que la pièce d'identité, envoi bloqué
+          avec le même message tant que ce n'est pas encore disponible. */}
+      <section className="mt-6">
+        <h2 className="font-heading text-lg font-bold text-brand">Autres documents professionnels</h2>
+
+        <div className="mt-3">
+          <p className="text-sm font-medium">Attestation d'inscription à l'Ordre / qualification professionnelle</p>
+          {artisan?.professional_order_document_url && (
+            <p className="mt-1 text-sm text-forest">✓ Document déjà envoyé</p>
+          )}
+          <form action={uploadProfessionalOrderDocument} className="mt-2 flex items-center gap-2">
+            <input type="hidden" name="returnTo" value="/dashboard/infos" />
+            <FileInputButton name="professionalOrderDocument" accept="image/*,.pdf" required label="Choisir un fichier" />
+            <button
+              type="submit"
+              className="shrink-0 rounded-lg bg-forest px-3 py-2 text-xs font-semibold text-white hover:bg-forest-dark"
+            >
+              Envoyer
+            </button>
+          </form>
+        </div>
+
+        <div className="mt-5">
+          <p className="text-sm font-medium">Assurance responsabilité civile professionnelle</p>
+          {artisan?.insurance_document_url && (
+            <p className="mt-1 text-sm text-forest">✓ Document déjà envoyé</p>
+          )}
+          <form action={uploadInsuranceDocument} className="mt-2 flex items-center gap-2">
+            <input type="hidden" name="returnTo" value="/dashboard/infos" />
+            <FileInputButton name="insuranceDocument" accept="image/*,.pdf" required label="Choisir un fichier" />
+            <button
+              type="submit"
+              className="shrink-0 rounded-lg bg-forest px-3 py-2 text-xs font-semibold text-white hover:bg-forest-dark"
+            >
+              Envoyer
+            </button>
+          </form>
+        </div>
+
+        <form action={updateProfessionalNumbers} className="mt-5 grid gap-3 sm:grid-cols-3">
+          <input type="hidden" name="returnTo" value="/dashboard/infos" />
+          <div>
+            <label className="mb-1 block text-sm font-medium">N° d'inscription à l'Ordre</label>
+            <input
+              name="professionalOrderNumber"
+              defaultValue={artisan?.professional_order_number || ""}
+              className="w-full rounded-lg border border-gray-300 p-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium">NCC</label>
+            <input
+              name="nccNumber"
+              defaultValue={artisan?.ncc_number || ""}
+              className="w-full rounded-lg border border-gray-300 p-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium">RCCM</label>
+            <input
+              name="rccmNumber"
+              defaultValue={artisan?.rccm_number || ""}
+              className="w-full rounded-lg border border-gray-300 p-2 text-sm"
+            />
+          </div>
+          <button
+            type="submit"
+            className="sm:col-span-3 mt-1 w-fit rounded-lg bg-brand px-4 py-2 text-xs font-semibold text-white hover:bg-brand-dark"
+          >
+            Enregistrer
+          </button>
+        </form>
       </section>
 
       <form action={updatePersonalInfo} className="mt-8 flex flex-col gap-4">
@@ -190,7 +267,16 @@ export default async function PersonalInfoPage({ searchParams }) {
         </div>
 
         <div className="border-t border-gray-100 pt-4">
-          <label className="mb-2 block text-sm font-medium">Adresse exacte (position GPS, privée)</label>
+          <label className="mb-2 block text-sm font-medium">Adresse exacte (privée)</label>
+          <input
+            name="homeAddressText"
+            defaultValue={profile?.home_address_text || ""}
+            placeholder="Tapez votre adresse si vous la connaissez"
+            className="w-full rounded-lg border border-gray-300 p-2"
+          />
+          <p className="mt-2 text-xs text-gray-500">
+            Pas d'adresse en tête ? Partagez votre position, ça fait aussi bien l'affaire.
+          </p>
           <ShareLocationButton
             latitude={profile?.home_latitude}
             longitude={profile?.home_longitude}
