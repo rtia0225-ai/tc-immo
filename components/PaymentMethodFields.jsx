@@ -36,7 +36,8 @@ export default function PaymentMethodFields({
           name="bankAccountNumber"
           defaultValue={defaultBankAccountNumber || ""}
           placeholder="N° de compte / IBAN"
-          className="rounded-lg border border-gray-300 p-2"
+          disabled={bankFieldsDisabled}
+          className="rounded-lg border border-gray-300 p-2 disabled:bg-gray-100 disabled:text-gray-400"
         />
       ) : (
         <input
@@ -52,7 +53,8 @@ export default function PaymentMethodFields({
           name="bankName"
           defaultValue={defaultBankName || ""}
           placeholder="Nom de la banque"
-          className="col-span-2 rounded-lg border border-gray-300 p-2"
+          disabled={bankFieldsDisabled}
+          className="col-span-2 rounded-lg border border-gray-300 p-2 disabled:bg-gray-100 disabled:text-gray-400"
         />
       )}
     </div>
