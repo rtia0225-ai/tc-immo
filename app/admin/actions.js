@@ -125,6 +125,9 @@ export async function deleteProfile(formData) {
 
   const userId = formData.get("userId");
   const returnTo = formData.get("returnTo") || "/admin/artisans";
+  // Vers quelle liste revenir après suppression (fiche artisan ou fiche
+  // client) : la fiche elle-même n'existe plus une fois le profil supprimé.
+  const listPath = formData.get("listPath") || "/admin/artisans";
 
   const { error } = await supabase.rpc("admin_delete_account", { p_user_id: userId });
 
@@ -132,7 +135,7 @@ export async function deleteProfile(formData) {
     redirect(`${returnTo}${returnTo.includes("?") ? "&" : "?"}error=${encodeURIComponent(error.message)}`);
   }
 
-  redirect("/admin/artisans?success=Profil+supprimé");
+  redirect(`${listPath}?success=${encodeURIComponent("Profil supprimé")}`);
 }
 
 // Gestion des sections de contenu modifiables (page "Comment ça marche",

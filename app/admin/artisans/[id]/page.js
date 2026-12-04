@@ -234,6 +234,7 @@ export default async function AdminArtisanDetailPage({ params, searchParams }) {
         <form action={deleteProfile} className="mt-3 flex flex-col gap-2">
           <input type="hidden" name="userId" value={artisan.id} />
           <input type="hidden" name="returnTo" value={`/admin/artisans/${artisan.id}`} />
+          <input type="hidden" name="listPath" value="/admin/artisans" />
           <label className="flex items-start gap-2 text-sm text-red-700">
             <input type="checkbox" required className="mt-1" />
             Je confirme vouloir supprimer définitivement ce profil.
