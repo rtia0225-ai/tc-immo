@@ -38,12 +38,6 @@ export default async function AddParticipantPage({ params, searchParams }) {
       <div className="mx-auto max-w-6xl px-4 py-12">
         <h1 className="font-heading text-2xl font-bold">Prestation de {firstNameOnly(artisan?.profiles?.full_name)}</h1>
         <p className="mt-1 text-sm text-gray-500">{artisan?.trade}, projet "{project.title}"</p>
-        <p className="mt-3 text-sm text-gray-500">
-          Décris ce que tu attends de {firstNameOnly(artisan?.profiles?.full_name)}.{" "}
-          <strong className="text-ink">C'est ensuite lui qui remplira l'échéancier de paiement</strong> de sa
-          propre prestation (étapes, montant, pourcentages), tu le valideras avant que le contrat ne soit signé,
-          comme pour le professionnel principal.
-        </p>
 
         {searchParams?.error && (
           <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-600">{searchParams.error}</p>

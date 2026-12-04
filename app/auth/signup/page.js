@@ -277,11 +277,6 @@ export default async function SignupPage({ searchParams }) {
           Créer mon compte
         </button>
 
-        {role === "artisan" && (
-          <p className="text-center text-xs text-gray-400">
-            Dernière étape après l'inscription : ajouter votre photo et votre pièce d'identité (impossible avant que le compte existe).
-          </p>
-        )}
       </form>
     </div>
   );

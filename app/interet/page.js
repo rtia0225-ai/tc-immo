@@ -55,10 +55,7 @@ export default async function InterestRegisteredPage({ searchParams }) {
           <input type="hidden" name="artisanId" value={artisanId} />
           {regardingArtisanId && <input type="hidden" name="regardingArtisanId" value={regardingArtisanId} />}
 
-          <p className="text-sm font-medium text-ink">
-            Pour mieux vous accompagner, une dernière précision :
-          </p>
-          <p className="mt-1 text-sm font-semibold text-ink">Votre besoin est-il...</p>
+          <p className="text-sm font-semibold text-ink">Votre besoin est-il...</p>
           <div className="mt-2 flex flex-col gap-2">
             <label className="flex items-center gap-2 rounded-lg border border-gray-200 p-3 text-sm has-[:checked]:border-brand has-[:checked]:bg-brand-light">
               <input type="radio" name="urgency" value="urgent" defaultChecked />
@@ -81,10 +78,6 @@ export default async function InterestRegisteredPage({ searchParams }) {
           >
             🔔 Me notifier dès l'ouverture
           </button>
-
-          <p className="mt-3 text-xs text-gray-500">
-            Votre demande est enregistrée pour vous prévenir de l'ouverture du service. Elle est conservée 3 ans au maximum. Vous pouvez retirer votre accord à tout moment en écrivant à contact@tcholding-immo.com.
-          </p>
         </form>
       )}
 

@@ -98,9 +98,6 @@ export default async function PayMilestonePage({ params, searchParams }) {
           >
             Payer {amount} {currency}
           </button>
-          <p className="text-center text-[11px] text-gray-400">
-            Environnement de test — aucune donnée bancaire réelle n'est requise ni conservée.
-          </p>
         </form>
       </div>
     </div>

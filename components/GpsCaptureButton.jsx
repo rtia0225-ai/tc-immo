@@ -48,9 +48,6 @@ export default function GpsCaptureButton({ latName = "latitude", lngName = "long
         {status === "done" && "Position enregistrée ✓"}
         {status === "error" && "Réessayer"}
       </button>
-      <p className="mt-1 text-xs text-gray-500">
-        À faire idéalement en étant physiquement sur le terrain.
-      </p>
     </div>
   );
 }

@@ -86,11 +86,6 @@ export default function MilestoneBuilder({ trade, initialRows }) {
         )}
       </div>
       <p className="mb-3 text-xs text-gray-500">{ruleText}</p>
-      <p className="mb-3 text-xs text-gray-500">
-        Si d'autres professionnels interviennent avec toi sur une étape (ex: tes maçons), indique dès maintenant leur
-        téléphone dans « Équipe » : une fois l'échéancier validé, tu n'auras plus qu'à leur attribuer leur part, sans
-        les ressaisir.
-      </p>
 
       {/* Tableau : une ligne = une étape, 4 colonnes bien visibles. */}
       <div className="overflow-x-auto rounded-lg border border-gray-200">

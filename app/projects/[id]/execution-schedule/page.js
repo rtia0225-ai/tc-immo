@@ -72,11 +72,6 @@ export default async function ExecutionSchedulePage({ params, searchParams }) {
       <p className="mt-1 text-sm text-gray-500">
         {project.title} — suivi de chantier de {project.artisan?.profiles?.full_name || "l'architecte"}
       </p>
-      <p className="mt-3 text-sm text-gray-500">
-        {isDelegatedSiteManager
-          ? "Tu remplis cet échéancier pour le compte de l'architecte : le client le paie à l'architecte, pas à toi directement."
-          : "Distinct de ton échéancier d'honoraires : décris ici les étapes réelles du chantier (gros œuvre), leurs pourcentages et le montant total convenu avec le client."}
-      </p>
 
       {searchParams?.error && (
         <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-600">{searchParams.error}</p>

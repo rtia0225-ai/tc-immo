@@ -72,9 +72,6 @@ export default async function NewProjectPage({ searchParams }) {
             className="w-full rounded-lg border border-gray-300 p-2 text-sm"
           />
           <FileInputButton name="idDocument" accept="image/*,.pdf" required label="Choisir un fichier" />
-          <p className="text-xs text-gray-500">
-            Carte nationale d'identité, passeport ou équivalent. Jamais visible par le professionnel.
-          </p>
           <button
             type="submit"
             className="mt-2 rounded-lg bg-brand py-3 font-heading font-bold text-white hover:bg-brand-dark"
@@ -94,9 +91,6 @@ export default async function NewProjectPage({ searchParams }) {
           Contrat avec {isAdmin ? artisan.profiles?.full_name : firstNameOnly(artisan.profiles?.full_name)} ({artisan.trade})
         </p>
       )}
-      <p className="mt-3 text-sm text-gray-500">
-        {artisan?.profiles?.full_name ? (isAdmin ? artisan.profiles.full_name : firstNameOnly(artisan.profiles.full_name)) : "Le professionnel"} proposera ensuite l'échéancier de paiement, que tu valideras avant la signature du contrat.
-      </p>
 
       {searchParams?.error && (
         <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-600">{searchParams.error}</p>

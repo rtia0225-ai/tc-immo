@@ -11,6 +11,7 @@ export default function PaymentMethodFields({
   defaultNumber,
   defaultBankName,
   defaultBankAccountNumber,
+  bankFieldsDisabled = false,
 }) {
   const [method, setMethod] = useState(defaultOperator || "");
   const isBank = method === "Compte bancaire";

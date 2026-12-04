@@ -129,9 +129,6 @@ export default async function NewAppointmentPage({ searchParams }) {
         </div>
       )}
 
-      <p className="mt-4 text-xs text-gray-500">
-        Un clic confirme directement le rendez-vous. Vous pourrez toujours proposer un autre moment ensuite si besoin, depuis "Mes rendez-vous".
-      </p>
     </div>
   );
 }

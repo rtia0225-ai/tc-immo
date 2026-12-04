@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { updatePersonalInfo, updateProfessionalNumbers } from "../profile/actions";
 import { uploadIdDocument, uploadProfessionalOrderDocument, uploadInsuranceDocument } from "@/lib/idDocumentActions";
-import { CI_CITIES, ID_DOCUMENT_TYPES } from "@/lib/constants";
+import { CI_CITIES, ID_DOCUMENT_TYPES, SENSITIVE_PROFILE_DATA_DISABLED } from "@/lib/constants";
 import ShareLocationButton from "@/components/ShareLocationButton";
 import FileInputButton from "@/components/FileInputButton";
 import CitySelect from "@/components/CitySelect";
@@ -85,9 +85,10 @@ export default async function PersonalInfoPage({ searchParams }) {
           <input type="hidden" name="returnTo" value="/dashboard/infos" />
           <select
             name="documentType"
-            required
+            required={!SENSITIVE_PROFILE_DATA_DISABLED}
+            disabled={SENSITIVE_PROFILE_DATA_DISABLED}
             defaultValue=""
-            className="rounded-lg border border-gray-300 p-2 text-sm"
+            className="rounded-lg border border-gray-300 p-2 text-sm disabled:bg-gray-100 disabled:text-gray-400"
           >
             <option value="" disabled>Type de pièce</option>
             {ID_DOCUMENT_TYPES.map((t) => (
@@ -96,15 +97,23 @@ export default async function PersonalInfoPage({ searchParams }) {
           </select>
           <input
             name="documentNumber"
-            required
+            required={!SENSITIVE_PROFILE_DATA_DISABLED}
+            disabled={SENSITIVE_PROFILE_DATA_DISABLED}
             placeholder="Numéro de la pièce"
-            className="rounded-lg border border-gray-300 p-2 text-sm"
+            className="rounded-lg border border-gray-300 p-2 text-sm disabled:bg-gray-100 disabled:text-gray-400"
           />
           <div className="flex items-center gap-2">
-            <FileInputButton name="idDocument" accept="image/*,.pdf" required label="Choisir un fichier" />
+            <FileInputButton
+              name="idDocument"
+              accept="image/*,.pdf"
+              required={!SENSITIVE_PROFILE_DATA_DISABLED}
+              disabled={SENSITIVE_PROFILE_DATA_DISABLED}
+              label="Choisir un fichier"
+            />
             <button
               type="submit"
-              className="shrink-0 rounded-lg bg-forest px-3 py-2 text-xs font-semibold text-white hover:bg-forest-dark"
+              disabled={SENSITIVE_PROFILE_DATA_DISABLED}
+              className="shrink-0 rounded-lg bg-forest px-3 py-2 text-xs font-semibold text-white hover:bg-forest-dark disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed"
             >
               Envoyer
             </button>
@@ -125,10 +134,17 @@ export default async function PersonalInfoPage({ searchParams }) {
           )}
           <form action={uploadProfessionalOrderDocument} className="mt-2 flex items-center gap-2">
             <input type="hidden" name="returnTo" value="/dashboard/infos" />
-            <FileInputButton name="professionalOrderDocument" accept="image/*,.pdf" required label="Choisir un fichier" />
+            <FileInputButton
+              name="professionalOrderDocument"
+              accept="image/*,.pdf"
+              required={!SENSITIVE_PROFILE_DATA_DISABLED}
+              disabled={SENSITIVE_PROFILE_DATA_DISABLED}
+              label="Choisir un fichier"
+            />
             <button
               type="submit"
-              className="shrink-0 rounded-lg bg-forest px-3 py-2 text-xs font-semibold text-white hover:bg-forest-dark"
+              disabled={SENSITIVE_PROFILE_DATA_DISABLED}
+              className="shrink-0 rounded-lg bg-forest px-3 py-2 text-xs font-semibold text-white hover:bg-forest-dark disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed"
             >
               Envoyer
             </button>
@@ -142,10 +158,17 @@ export default async function PersonalInfoPage({ searchParams }) {
           )}
           <form action={uploadInsuranceDocument} className="mt-2 flex items-center gap-2">
             <input type="hidden" name="returnTo" value="/dashboard/infos" />
-            <FileInputButton name="insuranceDocument" accept="image/*,.pdf" required label="Choisir un fichier" />
+            <FileInputButton
+              name="insuranceDocument"
+              accept="image/*,.pdf"
+              required={!SENSITIVE_PROFILE_DATA_DISABLED}
+              disabled={SENSITIVE_PROFILE_DATA_DISABLED}
+              label="Choisir un fichier"
+            />
             <button
               type="submit"
-              className="shrink-0 rounded-lg bg-forest px-3 py-2 text-xs font-semibold text-white hover:bg-forest-dark"
+              disabled={SENSITIVE_PROFILE_DATA_DISABLED}
+              className="shrink-0 rounded-lg bg-forest px-3 py-2 text-xs font-semibold text-white hover:bg-forest-dark disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed"
             >
               Envoyer
             </button>
@@ -167,7 +190,8 @@ export default async function PersonalInfoPage({ searchParams }) {
             <input
               name="nccNumber"
               defaultValue={artisan?.ncc_number || ""}
-              className="w-full rounded-lg border border-gray-300 p-2 text-sm"
+              disabled={SENSITIVE_PROFILE_DATA_DISABLED}
+              className="w-full rounded-lg border border-gray-300 p-2 text-sm disabled:bg-gray-100 disabled:text-gray-400"
             />
           </div>
           <div>
@@ -175,7 +199,8 @@ export default async function PersonalInfoPage({ searchParams }) {
             <input
               name="rccmNumber"
               defaultValue={artisan?.rccm_number || ""}
-              className="w-full rounded-lg border border-gray-300 p-2 text-sm"
+              disabled={SENSITIVE_PROFILE_DATA_DISABLED}
+              className="w-full rounded-lg border border-gray-300 p-2 text-sm disabled:bg-gray-100 disabled:text-gray-400"
             />
           </div>
           <button
@@ -243,6 +268,7 @@ export default async function PersonalInfoPage({ searchParams }) {
             defaultNumber={artisan?.mobile_money_number || ""}
             defaultBankName={artisan?.bank_name || ""}
             defaultBankAccountNumber={artisan?.bank_account_number || ""}
+            bankFieldsDisabled={SENSITIVE_PROFILE_DATA_DISABLED}
           />
         </div>
 

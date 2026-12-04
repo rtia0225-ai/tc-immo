@@ -76,10 +76,6 @@ export default async function ParticipantSchedulePage({ params, searchParams }) 
         <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-600">{searchParams.error}</p>
       )}
 
-      <p className="mt-4 text-sm text-gray-500">
-        Remplis les étapes réelles de ta prestation, leurs pourcentages et le montant total convenu avec le client.
-      </p>
-
       <form action={submitParticipantMilestoneSchedule} className="mt-6 flex flex-col gap-4">
         <input type="hidden" name="projectId" value={id} />
         <input type="hidden" name="participantId" value={participant.id} />

@@ -15,6 +15,7 @@ export default function FileInputButton({
   className = "",
   autoSubmit = false,
   compress = false,
+  disabled = false,
 }) {
   const inputRef = useRef(null);
   const [fileNames, setFileNames] = useState("");
@@ -89,16 +90,17 @@ export default function FileInputButton({
           type="file"
           name={name}
           accept={accept}
-          required={required}
+          required={required && !disabled}
           multiple={multiple}
           onChange={handleChange}
+          disabled={disabled}
           className="hidden"
         />
         <button
           type="button"
           onClick={() => inputRef.current?.click()}
-          disabled={busy}
-          className="shrink-0 rounded-lg bg-gray-100 px-3 py-2 text-sm font-medium text-ink hover:bg-gray-200 disabled:opacity-60"
+          disabled={busy || disabled}
+          className="shrink-0 rounded-lg bg-gray-100 px-3 py-2 text-sm font-medium text-ink hover:bg-gray-200 disabled:opacity-60 disabled:cursor-not-allowed"
         >
           {busy ? "Compression..." : label}
         </button>

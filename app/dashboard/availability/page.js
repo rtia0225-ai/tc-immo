@@ -46,9 +46,6 @@ export default async function AvailabilityPage({ searchParams }) {
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
       <h1 className="font-heading text-2xl font-bold text-ink">Mes disponibilités</h1>
-      <p className="mt-1 text-sm text-gray-500">
-        Ajoutez les créneaux où vous êtes disponible pour un rendez-vous visio. Les clients ne voient que ce qui est encore libre, et réservent directement, modifiez cette liste aussi souvent que besoin.
-      </p>
 
       {searchParams?.error && (
         <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-600">{searchParams.error}</p>
@@ -62,9 +59,6 @@ export default async function AvailabilityPage({ searchParams }) {
           Cf. consigne Rose du 2026-11-25. */}
       <div className="mt-6 rounded-lg bg-white shadow-card p-4">
         <p className="text-sm font-medium">Disponibilités standard (chaque semaine)</p>
-        <p className="mt-1 text-xs text-gray-500">
-          Remplissez les jours où vous êtes disponible. Laissez un jour vide s'il n'y a pas de disponibilité ce jour-là. Générées automatiquement pour les 8 prochaines semaines.
-        </p>
 
         {searchParams?.success === "1" && (
           <p className="mt-3 rounded-lg bg-forest-light p-2.5 text-xs font-medium text-forest">
