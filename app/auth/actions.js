@@ -219,6 +219,16 @@ export async function signup(formData) {
     }
   }
 
+  // Si le compte est déjà confirmé (invitation, ou téléphone/adresse
+  // @tc-immo.local auto-confirmés), signUp() renvoie directement une
+  // session : la personne est donc déjà connectée, inutile de repasser
+  // par une page intermédiaire et un second clic sur "Se connecter" —
+  // direction sa propre page tout de suite. Sinon (vraie confirmation
+  // d'email en attente), on garde la page d'explication.
+  if (data.session) {
+    redirect(redirectTo || "/dashboard");
+  }
+
   const confirmParams = new URLSearchParams();
   if (role) confirmParams.set("role", role);
   if (redirectTo) confirmParams.set("redirect", redirectTo);
