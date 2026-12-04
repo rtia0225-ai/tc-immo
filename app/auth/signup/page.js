@@ -295,10 +295,6 @@ export default async function SignupPage({ searchParams }) {
           Créer mon compte
         </button>
 
-        <p className="text-xs text-gray-500">
-          TCHolding-Immo, projet en cours de création, collecte votre nom, prénom et adresse e-mail pour créer votre compte et vous prévenir de l'ouverture de la plateforme. Ces données sont conservées 3 ans au maximum et ne sont jamais vendues. Pour les consulter, les corriger ou les supprimer : contact@tcholding-immo.com.
-        </p>
-
         {role === "artisan" && (
           <p className="text-center text-xs text-gray-400">
             Dernière étape après l'inscription : ajouter votre photo et votre pièce d'identité (impossible avant que le compte existe).
