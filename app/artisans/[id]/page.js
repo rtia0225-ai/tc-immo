@@ -69,6 +69,12 @@ export default async function ArtisanProfilePage({ params }) {
   // "pas encore disponible" prévue pour les vrais visiteurs en pré-ouverture.
   const viewerCanAct = viewerIsAdmin || viewerIsTester;
 
+  // Un visiteur pas encore connecté crée d'abord un compte client (capture
+  // du lead) avant de voir "bientôt disponible" ; un client déjà connecté y
+  // va directement.
+  const gatedHref = (interetPath) =>
+    user ? interetPath : `/auth/signup?role=client&redirect=${encodeURIComponent(interetPath)}`;
+
   const { data: artisan } = await supabase
     .from("artisan_profiles")
     .select(
@@ -249,12 +255,15 @@ export default async function ArtisanProfilePage({ params }) {
           <div className={`mt-4 grid gap-3 ${viewerIsArtisan ? "sm:grid-cols-1" : "sm:grid-cols-2"}`}>
             {/* Un seul bouton "Contacter" : il atterrit directement dans
                 l'espace de conversation (messages, rendez-vous, appeler),
-                au lieu de boutons séparés par type d'action. */}
+                au lieu de boutons séparés par type d'action. Un visiteur pas
+                encore connecté crée d'abord un compte (nom/e-mail, pas des
+                données sensibles) — ça capte un vrai lead plutôt qu'un
+                formulaire anonyme — puis retombe sur "bientôt disponible". */}
             <Link
               href={
                 viewerCanAct
                   ? `/messages/new?artisan=${artisan.technician?.id || artisan.id}&regarding=${artisan.id}`
-                  : `/interet?type=contact&artisan=${artisan.technician?.id || artisan.id}&regarding=${artisan.id}`
+                  : gatedHref(`/interet?type=contact&artisan=${artisan.technician?.id || artisan.id}&regarding=${artisan.id}`)
               }
               className="rounded-md bg-brand px-4 py-3 text-center text-sm font-bold text-white hover:bg-brand-dark"
             >
@@ -262,7 +271,7 @@ export default async function ArtisanProfilePage({ params }) {
             </Link>
             {(!viewerIsArtisan || viewerCanAct) && (
               <Link
-                href={viewerCanAct ? `/projects/new?artisan=${artisan.id}` : `/interet?type=project&artisan=${artisan.id}`}
+                href={viewerCanAct ? `/projects/new?artisan=${artisan.id}` : gatedHref(`/interet?type=project&artisan=${artisan.id}`)}
                 className="rounded-md bg-forest px-4 py-3 text-center text-sm font-bold text-white hover:bg-forest-dark"
               >
                 Démarrer un projet
