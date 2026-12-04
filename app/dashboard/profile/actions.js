@@ -4,12 +4,15 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { containsPhoneNumber, containsEmailAddress, containsExternalPlatformMention } from "@/lib/phoneFilter";
+import { SENSITIVE_PROFILE_DATA_DISABLED } from "@/lib/constants";
 
 // Enregistre la position GPS capturée une seule fois (comme un partage de
 // position WhatsApp), devient l'adresse fixe de l'artisan. Appelée
 // directement depuis le bouton "Partager ma position", pas via un
 // formulaire classique.
 export async function saveHomeLocation(latitude, longitude) {
+  if (SENSITIVE_PROFILE_DATA_DISABLED) return { error: "Pas encore disponible" };
+
   const supabase = createClient();
 
   const {
