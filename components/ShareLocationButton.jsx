@@ -41,10 +41,6 @@ export default function ShareLocationButton({ capturedAt, latitude, longitude })
 
   return (
     <div>
-      <p className="mb-3 text-sm text-ink">
-        Attendez d'être chez vous à la maison avant d'appuyer sur ce bouton.
-      </p>
-
       {latitude && longitude && (
         <p className="mb-2 text-sm text-ink">
           Position enregistrée

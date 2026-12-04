@@ -68,54 +68,6 @@ export async function updateProfessionalNumbers(formData) {
     redirect(`${returnTo}${returnTo.includes("?") ? "&" : "?"}error=${encodeURIComponent(error.message)}`);
   }
 
-  if ((nccNumber?.trim() || rccmNumber?.trim()) && SENSITIVE_PROFILE_DATA_DISABLED) {
-    redirect(
-      `${returnTo}${returnTo.includes("?") ? "&" : "?"}error=${encodeURIComponent(
-        "N° d'Ordre enregistré. NCC/RCCM : pas encore disponible, ce sera possible bientôt."
-      )}`
-    );
-  }
-
-  redirect(`${returnTo}${returnTo.includes("?") ? "&" : "?"}success=1`);
-}
-
-// Compte bancaire : moyen de paiement alternatif au Mobile Money. Les
-// références bancaires sont une donnée sensible (cf. consigne Rose du
-// 2026-12-04), même logique temporaire que la pièce d'identité : le champ
-// reste disponible, l'enregistrement est juste bloqué.
-export async function updateBankAccount(formData) {
-  const supabase = createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/auth/login");
-
-  const returnTo = formData.get("returnTo") || "/dashboard/infos";
-
-  if (SENSITIVE_PROFILE_DATA_DISABLED) {
-    redirect(
-      `${returnTo}${returnTo.includes("?") ? "&" : "?"}error=${encodeURIComponent(
-        "Pas encore disponible, ce sera possible bientôt."
-      )}`
-    );
-  }
-
-  const bankName = formData.get("bankName");
-  const bankAccountNumber = formData.get("bankAccountNumber");
-
-  const { error } = await supabase
-    .from("artisan_profiles")
-    .update({
-      bank_name: bankName?.trim() || null,
-      bank_account_number: bankAccountNumber?.trim() || null,
-    })
-    .eq("id", user.id);
-
-  if (error) {
-    redirect(`${returnTo}${returnTo.includes("?") ? "&" : "?"}error=${encodeURIComponent(error.message)}`);
-  }
-
   redirect(`${returnTo}${returnTo.includes("?") ? "&" : "?"}success=1`);
 }
 
@@ -139,7 +91,10 @@ export async function updatePersonalInfo(formData) {
   const city = formData.get("city");
   const mobileMoneyOperator = formData.get("mobileMoneyOperator");
   const mobileMoneyNumber = formData.get("mobileMoneyNumber");
+  const bankName = formData.get("bankName");
+  const bankAccountNumber = formData.get("bankAccountNumber");
   const homeAddressText = formData.get("homeAddressText");
+  const isBankMethod = mobileMoneyOperator === "Compte bancaire";
 
   const { data: updatedPersonal, error: personalError } = await supabase
     .from("profiles")
@@ -158,12 +113,22 @@ export async function updatePersonalInfo(formData) {
     redirect(`/dashboard/infos?error=${encodeURIComponent("Vos informations personnelles n'ont pas pu être enregistrées (" + (personalError?.message || "mise à jour refusée") + ")")}`);
   }
 
+  // Le compte bancaire est une donnée sensible (cf. consigne Rose du
+  // 2026-12-04) : le choix du moyen de paiement est toujours enregistré,
+  // mais tant que les procédures ne sont pas terminées, les références
+  // bancaires elles-mêmes ne le sont pas (restent vides en base).
+  const moneyUpdate = {
+    mobile_money_operator: mobileMoneyOperator || null,
+    mobile_money_number: isBankMethod ? null : mobileMoneyNumber || null,
+  };
+  if (isBankMethod && !SENSITIVE_PROFILE_DATA_DISABLED) {
+    moneyUpdate.bank_name = bankName?.trim() || null;
+    moneyUpdate.bank_account_number = bankAccountNumber?.trim() || null;
+  }
+
   const { data: updatedMoney, error: moneyError } = await supabase
     .from("artisan_profiles")
-    .update({
-      mobile_money_operator: mobileMoneyOperator || null,
-      mobile_money_number: mobileMoneyNumber || null,
-    })
+    .update(moneyUpdate)
     .eq("id", user.id)
     .select("id");
 

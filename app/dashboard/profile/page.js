@@ -65,9 +65,6 @@ export default async function ProfileEditPage({ searchParams }) {
 
         <div className="mt-8 border-t border-gray-100 pt-6">
           <p className="font-heading font-bold text-ink">Mon dossier</p>
-          <p className="mt-1 text-sm text-gray-500">
-            Téléchargez à tout moment un fichier reprenant vos projets, échéanciers, rendez-vous et conversations sur la plateforme.
-          </p>
           <a
             href="/api/export-data"
             className="mt-3 inline-flex items-center gap-2 rounded-lg bg-gray-100 px-4 py-2 text-sm font-bold text-ink hover:bg-gray-200"
@@ -181,9 +178,6 @@ export default async function ProfileEditPage({ searchParams }) {
             <FileInputButton name="avatar" accept="image/*" required label="Choisir une photo" autoSubmit compress />
           </form>
         </div>
-        <p className="mt-2 text-xs text-gray-500">
-          Choisissez une photo depuis votre téléphone ou votre ordinateur, elle sera visible par les clients.
-        </p>
       </section>
 
       <form action={updateArtisanProfile} className="mt-8 flex flex-col gap-8">
@@ -229,9 +223,6 @@ export default async function ProfileEditPage({ searchParams }) {
 
             <div>
               <label className="mb-1 block text-sm font-medium">Description (visible sur votre profil)</label>
-              <p className="mb-1 text-xs text-gray-500">
-                C'est votre CV : décrivez vos expériences et vos projets déjà réalisés (pas seulement "je fais ceci, je fais cela"). Expliquez ce qui doit donner envie à un client de vous choisir plutôt qu'un autre professionnel du même métier.
-              </p>
               <textarea
                 name="bio"
                 rows={6}
@@ -254,9 +245,6 @@ export default async function ProfileEditPage({ searchParams }) {
 
             <div>
               <label className="mb-1 block text-sm font-medium">Facteurs qui jouent dans votre tarif</label>
-              <p className="mb-1 text-xs text-gray-500">
-                Ce champ n'est pas visible par le client.
-              </p>
               <textarea
                 name="pricingInfo"
                 rows={2}
@@ -302,27 +290,18 @@ export default async function ProfileEditPage({ searchParams }) {
           </div>
         )}
 
-        {(photos?.length || 0) >= 5 ? (
-          <p className="mt-4 text-xs text-gray-500">
-            Maximum de 5 photos atteint. Supprime-en une pour en ajouter une nouvelle.
-          </p>
-        ) : (
-          <>
-            <form action={addArtisanPhoto} className="mt-4 flex flex-col gap-2 sm:flex-row">
-              <FileInputButton name="photo" accept="image/*,video/*" multiple required label="Choisir des photos ou vidéos" className="flex-1" compress />
-              <input
-                name="caption"
-                placeholder="Légende (optionnel, appliquée à toutes)"
-                className="flex-1 rounded-lg border border-gray-300 p-2 text-sm"
-              />
-              <button type="submit" className="shrink-0 rounded-lg bg-forest px-4 py-2 text-sm font-semibold text-white hover:bg-forest-dark">
-                Ajouter
-              </button>
-            </form>
-            <p className="mt-2 text-xs text-gray-500">
-              Choisissez une ou plusieurs photos depuis votre téléphone ou votre ordinateur (maintenez Ctrl/Cmd pour en sélectionner plusieurs), {5 - (photos?.length || 0)} emplacement(s) restant(s).
-            </p>
-          </>
+        {(photos?.length || 0) < 5 && (
+          <form action={addArtisanPhoto} className="mt-4 flex flex-col gap-2 sm:flex-row">
+            <FileInputButton name="photo" accept="image/*,video/*" multiple required label="Choisir des photos ou vidéos" className="flex-1" compress />
+            <input
+              name="caption"
+              placeholder="Légende (optionnel, appliquée à toutes)"
+              className="flex-1 rounded-lg border border-gray-300 p-2 text-sm"
+            />
+            <button type="submit" className="shrink-0 rounded-lg bg-forest px-4 py-2 text-sm font-semibold text-white hover:bg-forest-dark">
+              Ajouter
+            </button>
+          </form>
         )}
       </section>
     </div>
