@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { containsPhoneNumber, containsEmailAddress, containsExternalPlatformMention } from "@/lib/phoneFilter";
+import { SENSITIVE_PROFILE_DATA_DISABLED } from "@/lib/constants";
 
 // Enregistre la position GPS capturée une seule fois (comme un partage de
 // position WhatsApp), devient l'adresse fixe de l'artisan. Appelée
@@ -33,9 +34,12 @@ export async function saveHomeLocation(latitude, longitude) {
   return { success: true };
 }
 
-// NCC et RCCM (contrat architecte, article 3) : de simples numéros
-// déclaratifs, non sensibles — contrairement à l'attestation d'Ordre ou
-// à l'assurance, jamais bloqués.
+// N° d'inscription à l'Ordre (identifiant professionnel personnel) vs
+// NCC/RCCM (données d'entreprise, cf. consigne Rose du 2026-12-04 : "les
+// données d'entreprise font partie des données sensibles") : seul le
+// premier s'enregistre tant que les procédures de Rose ne sont pas
+// terminées ; NCC/RCCM restent saisissables (le champ reste disponible)
+// mais ne sont pas sauvegardés.
 export async function updateProfessionalNumbers(formData) {
   const supabase = createClient();
 
@@ -49,12 +53,62 @@ export async function updateProfessionalNumbers(formData) {
   const rccmNumber = formData.get("rccmNumber");
   const returnTo = formData.get("returnTo") || "/dashboard/infos";
 
+  const update = { professional_order_number: professionalOrderNumber?.trim() || null };
+  if (!SENSITIVE_PROFILE_DATA_DISABLED) {
+    update.ncc_number = nccNumber?.trim() || null;
+    update.rccm_number = rccmNumber?.trim() || null;
+  }
+
+  const { error } = await supabase
+    .from("artisan_profiles")
+    .update(update)
+    .eq("id", user.id);
+
+  if (error) {
+    redirect(`${returnTo}${returnTo.includes("?") ? "&" : "?"}error=${encodeURIComponent(error.message)}`);
+  }
+
+  if ((nccNumber?.trim() || rccmNumber?.trim()) && SENSITIVE_PROFILE_DATA_DISABLED) {
+    redirect(
+      `${returnTo}${returnTo.includes("?") ? "&" : "?"}error=${encodeURIComponent(
+        "N° d'Ordre enregistré. NCC/RCCM : pas encore disponible, ce sera possible bientôt."
+      )}`
+    );
+  }
+
+  redirect(`${returnTo}${returnTo.includes("?") ? "&" : "?"}success=1`);
+}
+
+// Compte bancaire : moyen de paiement alternatif au Mobile Money. Les
+// références bancaires sont une donnée sensible (cf. consigne Rose du
+// 2026-12-04), même logique temporaire que la pièce d'identité : le champ
+// reste disponible, l'enregistrement est juste bloqué.
+export async function updateBankAccount(formData) {
+  const supabase = createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/auth/login");
+
+  const returnTo = formData.get("returnTo") || "/dashboard/infos";
+
+  if (SENSITIVE_PROFILE_DATA_DISABLED) {
+    redirect(
+      `${returnTo}${returnTo.includes("?") ? "&" : "?"}error=${encodeURIComponent(
+        "Pas encore disponible, ce sera possible bientôt."
+      )}`
+    );
+  }
+
+  const bankName = formData.get("bankName");
+  const bankAccountNumber = formData.get("bankAccountNumber");
+
   const { error } = await supabase
     .from("artisan_profiles")
     .update({
-      professional_order_number: professionalOrderNumber?.trim() || null,
-      ncc_number: nccNumber?.trim() || null,
-      rccm_number: rccmNumber?.trim() || null,
+      bank_name: bankName?.trim() || null,
+      bank_account_number: bankAccountNumber?.trim() || null,
     })
     .eq("id", user.id);
 

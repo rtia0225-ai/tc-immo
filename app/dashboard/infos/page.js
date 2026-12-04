@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { updatePersonalInfo, updateProfessionalNumbers } from "../profile/actions";
+import { updatePersonalInfo, updateProfessionalNumbers, updateBankAccount } from "../profile/actions";
 import { uploadIdDocument, uploadProfessionalOrderDocument, uploadInsuranceDocument } from "@/lib/idDocumentActions";
 import { CI_CITIES, ID_DOCUMENT_TYPES, MOBILE_MONEY_OPERATORS } from "@/lib/constants";
 import ShareLocationButton from "@/components/ShareLocationButton";
@@ -34,7 +34,7 @@ export default async function PersonalInfoPage({ searchParams }) {
   const { data: artisan } = await supabase
     .from("artisan_profiles")
     .select(
-      "mobile_money_operator, mobile_money_number, professional_order_number, professional_order_document_url, insurance_document_url, ncc_number, rccm_number"
+      "mobile_money_operator, mobile_money_number, professional_order_number, professional_order_document_url, insurance_document_url, ncc_number, rccm_number, bank_name, bank_account_number"
     )
     .eq("id", user.id)
     .single();
@@ -180,6 +180,9 @@ export default async function PersonalInfoPage({ searchParams }) {
               className="w-full rounded-lg border border-gray-300 p-2 text-sm"
             />
           </div>
+          <p className="sm:col-span-3 -mt-1 text-xs text-gray-500">
+            NCC et RCCM : pas encore disponible, ce sera possible bientôt.
+          </p>
           <button
             type="submit"
             className="sm:col-span-3 mt-1 w-fit rounded-lg bg-brand px-4 py-2 text-xs font-semibold text-white hover:bg-brand-dark"
@@ -264,6 +267,32 @@ export default async function PersonalInfoPage({ searchParams }) {
           <p className="mt-1 text-xs text-gray-500">
             C'est ici que les clients enverront vos paiements pour chaque étape terminée.
           </p>
+        </div>
+
+        <div className="border-t border-gray-100 pt-4">
+          <label className="mb-1 block text-sm font-medium">Ou un compte bancaire</label>
+          <form action={updateBankAccount} className="grid grid-cols-2 gap-2">
+            <input type="hidden" name="returnTo" value="/dashboard/infos" />
+            <input
+              name="bankName"
+              defaultValue={artisan?.bank_name || ""}
+              placeholder="Nom de la banque"
+              className="rounded-lg border border-gray-300 p-2 text-sm"
+            />
+            <input
+              name="bankAccountNumber"
+              defaultValue={artisan?.bank_account_number || ""}
+              placeholder="N° de compte / IBAN"
+              className="rounded-lg border border-gray-300 p-2 text-sm"
+            />
+            <button
+              type="submit"
+              className="col-span-2 w-fit rounded-lg bg-brand px-4 py-2 text-xs font-semibold text-white hover:bg-brand-dark"
+            >
+              Enregistrer
+            </button>
+          </form>
+          <p className="mt-1 text-xs text-gray-500">Pas encore disponible, ce sera possible bientôt.</p>
         </div>
 
         <div className="border-t border-gray-100 pt-4">
