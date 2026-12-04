@@ -35,7 +35,7 @@ export default async function PersonalInfoPage({ searchParams }) {
   const { data: artisan } = await supabase
     .from("artisan_profiles")
     .select(
-      "mobile_money_operator, mobile_money_number, professional_order_number, professional_order_document_url, insurance_document_url, ncc_number, rccm_number, bank_name, bank_account_number"
+      "trade, mobile_money_operator, mobile_money_number, professional_order_number, professional_order_document_url, insurance_document_url, ncc_number, rccm_number, bank_name, bank_account_number"
     )
     .eq("id", user.id)
     .single();
@@ -121,14 +121,21 @@ export default async function PersonalInfoPage({ searchParams }) {
         </form>
       </section>
 
-      {/* Autres documents professionnels (attestation d'Ordre/qualification,
-          assurance) : mêmes champs que la pièce d'identité, envoi bloqué
-          avec le même message tant que ce n'est pas encore disponible. */}
+      {/* Autres documents professionnels : attestation d'inscription à
+          l'Ordre pour un architecte (seul métier à en avoir un en Côte
+          d'Ivoire), diplôme/justificatif de qualification pour les
+          autres métiers (ingénieur, etc.) — cf. consigne Rose du
+          2026-12-04. Mêmes champs que la pièce d'identité, envoi bloqué
+          tant que ce n'est pas encore disponible. */}
       <section className="mt-6">
         <h2 className="font-heading text-lg font-bold text-brand">Autres documents professionnels</h2>
 
         <div className="mt-3">
-          <p className="text-sm font-medium">Attestation d'inscription à l'Ordre / qualification professionnelle</p>
+          <p className="text-sm font-medium">
+            {artisan?.trade === "Architecture"
+              ? "Attestation d'inscription à l'Ordre des Architectes"
+              : "Diplôme ou justificatif de qualification professionnelle"}
+          </p>
           {artisan?.professional_order_document_url && (
             <p className="mt-1 text-sm text-forest">✓ Document déjà envoyé</p>
           )}
@@ -178,7 +185,9 @@ export default async function PersonalInfoPage({ searchParams }) {
         <form action={updateProfessionalNumbers} className="mt-5 grid gap-3 sm:grid-cols-3">
           <input type="hidden" name="returnTo" value="/dashboard/infos" />
           <div>
-            <label className="mb-1 block text-sm font-medium">N° d'inscription à l'Ordre</label>
+            <label className="mb-1 block text-sm font-medium">
+              {artisan?.trade === "Architecture" ? "N° d'inscription à l'Ordre des Architectes" : "N° de diplôme / qualification"}
+            </label>
             <input
               name="professionalOrderNumber"
               defaultValue={artisan?.professional_order_number || ""}
