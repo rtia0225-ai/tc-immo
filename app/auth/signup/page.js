@@ -112,12 +112,6 @@ export default async function SignupPage({ searchParams }) {
         </div>
       )}
 
-      {inviteValid && (
-        <p className="mt-3 rounded-lg bg-forest-light p-3 text-xs font-semibold text-forest-dark">
-          ✅ Invitation reconnue — pas de rendez-vous visio à réserver, votre compte sera directement approuvé.
-        </p>
-      )}
-
       <form action={signup} className="mt-6 flex flex-col gap-8">
         <input type="hidden" name="role" value={role} />
         <input type="hidden" name="redirect" value={redirectTo} />
