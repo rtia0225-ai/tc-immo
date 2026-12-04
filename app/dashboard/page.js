@@ -5,6 +5,7 @@ import { logout } from "../auth/actions";
 import { translateStatus } from "@/lib/statusLabels";
 import ProjectTimeline from "@/components/ProjectTimeline";
 import { bookInterviewSlot } from "../admin/interviewActions";
+import { requestPlatformNotification } from "../interet/actions";
 import DeleteProjectButton from "@/components/DeleteProjectButton";
 import OnboardingTutorial from "@/components/OnboardingTutorial";
 import { firstNameOnly } from "@/lib/displayName";
@@ -37,11 +38,12 @@ export default async function DashboardPage({ searchParams }) {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("full_name, role, created_at, approval_status, is_admin, has_seen_onboarding")
+    .select("full_name, role, created_at, approval_status, is_admin, is_tester, has_seen_onboarding")
     .eq("id", user.id)
     .single();
   const isArtisan = profile?.role === "artisan";
   const isAdmin = !!profile?.is_admin;
+  const isTester = !!profile?.is_tester;
 
   // La validation manuelle ne concerne que les professionnels (artisans).
   // Le client accède directement à son espace ; il devra simplement
@@ -307,6 +309,21 @@ export default async function DashboardPage({ searchParams }) {
     upcomingCount = apptCount || 0;
   }
 
+  // Le temps que la plateforme ouvre, un client (pas un testeur) peut
+  // activer une notification directement depuis son espace, sans avoir
+  // à recliquer sur "Contacter" une fiche pro.
+  let alreadyRequestedNotification = false;
+  if (!isArtisan && !isTester && !isAdmin) {
+    const { data: existingNotifyRequest } = await supabase
+      .from("client_activity_events")
+      .select("id")
+      .eq("user_id", user.id)
+      .eq("event_type", "platform_notify_me")
+      .limit(1)
+      .maybeSingle();
+    alreadyRequestedNotification = !!existingNotifyRequest;
+  }
+
   return (
     <div className="mx-auto max-w-6xl bg-[#F8F6F1] px-4 py-8">
       {!profile?.has_seen_onboarding && <OnboardingTutorial isArtisan={isArtisan} />}
@@ -361,6 +378,21 @@ export default async function DashboardPage({ searchParams }) {
           </div>
         </div>
       </div>
+
+      {!isArtisan && !isTester && !isAdmin && (
+        <div className="mt-4">
+          {alreadyRequestedNotification || searchParams?.notified === "1" ? (
+            <p className="text-xs text-gray-500">🔔 Notification d'ouverture activée.</p>
+          ) : (
+            <form action={requestPlatformNotification}>
+              <input type="hidden" name="returnTo" value="/dashboard" />
+              <button type="submit" className="text-xs font-semibold text-brand hover:underline">
+                🔔 Activer la notification d'ouverture
+              </button>
+            </form>
+          )}
+        </div>
+      )}
 
       {/* Onglets, identiques dans leur fonctionnement pour le client et le
           professionnel : tout reste sur la même page, rien ne renvoie vers
