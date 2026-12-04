@@ -1,9 +1,9 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
-import { addAdminNote, toggleVerified, toggleSuspended } from "../../actions";
+import { addAdminNote, toggleVerified, toggleSuspended, deleteProfile } from "../../actions";
 import Link from "next/link";
 
-export default async function AdminArtisanDetailPage({ params }) {
+export default async function AdminArtisanDetailPage({ params, searchParams }) {
   const supabase = createClient();
   const { id } = params;
 
@@ -102,6 +102,10 @@ export default async function AdminArtisanDetailPage({ params }) {
         <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-600">
           Ce profil est suspendu, il n'apparaît plus dans la recherche publique.
         </p>
+      )}
+
+      {searchParams?.error && (
+        <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-600">{searchParams.error}</p>
       )}
 
       {/* Informations privées */}
@@ -217,6 +221,28 @@ export default async function AdminArtisanDetailPage({ params }) {
           />
           <button type="submit" className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark">
             Ajouter
+          </button>
+        </form>
+      </div>
+
+      {/* Suppression définitive */}
+      <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-5">
+        <p className="text-xs font-bold uppercase tracking-wide text-red-600">Supprimer ce profil</p>
+        <p className="mt-2 text-sm text-red-700">
+          Action définitive : le compte, ses projets, photos, messages et documents seront supprimés. Impossible à annuler.
+        </p>
+        <form action={deleteProfile} className="mt-3 flex flex-col gap-2">
+          <input type="hidden" name="userId" value={artisan.id} />
+          <input type="hidden" name="returnTo" value={`/admin/artisans/${artisan.id}`} />
+          <label className="flex items-start gap-2 text-sm text-red-700">
+            <input type="checkbox" required className="mt-1" />
+            Je confirme vouloir supprimer définitivement ce profil.
+          </label>
+          <button
+            type="submit"
+            className="w-fit rounded-lg bg-red-600 px-4 py-2 text-sm font-bold text-white hover:bg-red-700"
+          >
+            Supprimer ce profil
           </button>
         </form>
       </div>

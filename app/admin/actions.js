@@ -115,6 +115,26 @@ export async function rejectAccount(formData) {
   redirect("/admin/pending");
 }
 
+// Suppression définitive d'un profil (client ou professionnel) par un
+// admin. Passe par le RPC admin_delete_account (SECURITY DEFINER) qui
+// supprime la ligne dans auth.users : tout le reste (profils, projets,
+// photos, messages...) dépend de cette ligne par cascade.
+export async function deleteProfile(formData) {
+  const supabase = createClient();
+  await requireAdmin(supabase);
+
+  const userId = formData.get("userId");
+  const returnTo = formData.get("returnTo") || "/admin/artisans";
+
+  const { error } = await supabase.rpc("admin_delete_account", { p_user_id: userId });
+
+  if (error) {
+    redirect(`${returnTo}${returnTo.includes("?") ? "&" : "?"}error=${encodeURIComponent(error.message)}`);
+  }
+
+  redirect("/admin/artisans?success=Profil+supprimé");
+}
+
 // Gestion des sections de contenu modifiables (page "Comment ça marche",
 // "Ressources", et potentiellement d'autres pages plus tard).
 

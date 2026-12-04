@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import AdminNav from "@/components/AdminNav";
 
-export default async function AdminArtisansPage() {
+export default async function AdminArtisansPage({ searchParams }) {
   const supabase = createClient();
   const {
     data: { user },
@@ -36,6 +36,10 @@ export default async function AdminArtisansPage() {
       <p className="mt-1 text-sm text-gray-500">
         Triés du plus récent au plus ancien, les nouvelles inscriptions apparaissent en haut.
       </p>
+
+      {searchParams?.success && (
+        <p className="mt-4 rounded-lg bg-forest-light p-3 text-sm text-forest">{searchParams.success}</p>
+      )}
 
       <div className="mt-6 flex flex-col gap-2">
         {artisans?.map((a) => (
