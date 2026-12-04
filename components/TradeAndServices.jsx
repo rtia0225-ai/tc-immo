@@ -63,24 +63,11 @@ export default function TradeAndServices({ initialTrade = "", initialServices = 
         <label className="mb-2 block text-sm font-medium">
           Prestations spécifiques (en plus de votre métier)
         </label>
-        <p className="mb-2 text-xs text-gray-500">
-          {isSpecialtyUnrestricted
-            ? "En tant qu'architecte, ingénieur ou topographe, vous pouvez cocher toutes les prestations pertinentes."
-            : "Réservé sans restriction aux architectes, ingénieurs et topographes. Pour votre métier, seul le suivi de chantier est disponible ici."}
-        </p>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {availableSpecialties.map((s) => (
-            <label key={s} className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                name="services"
-                value={s}
-                defaultChecked={initialServices.includes(s)}
-              />
-              {s}
-            </label>
-          ))}
-        </div>
+        <TagPicker
+          options={availableSpecialties}
+          name="services"
+          initialValues={initialServices.filter((s) => SPECIALTY_SERVICES.includes(s))}
+        />
       </div>
     </>
   );
