@@ -60,6 +60,12 @@ export async function signup(formData) {
   const emergencyContactPhone = formData.get("emergencyContactPhone");
   const mobileMoneyOperator = formData.get("mobileMoneyOperator");
   const mobileMoneyNumber = formData.get("mobileMoneyNumber");
+  // Champs désactivés dans le formulaire tant que
+  // SENSITIVE_PROFILE_DATA_DISABLED est à true : un champ disabled n'est
+  // jamais envoyé par le navigateur, donc ces deux valeurs sont déjà null
+  // dans ce cas, sans logique supplémentaire à écrire ici.
+  const bankName = formData.get("bankName");
+  const bankAccountNumber = formData.get("bankAccountNumber");
   const recruitedByTechnicianId = formData.get("recruitedByTechnicianId") || null;
   const interviewSlotId = formData.get("interviewSlotId") || null;
   const inviteTokenRaw = formData.get("inviteToken") || null;
@@ -135,6 +141,8 @@ export async function signup(formData) {
         emergency_contact_phone: emergencyContactPhone,
         mobile_money_operator: mobileMoneyOperator,
         mobile_money_number: mobileMoneyNumber,
+        bank_name: bankName,
+        bank_account_number: bankAccountNumber,
         recruited_by_technician_id: recruitedByTechnicianId,
         interview_slot_id: invite ? null : interviewSlotId,
         invite_token: invite ? inviteTokenRaw : null,
@@ -192,6 +200,8 @@ export async function signup(formData) {
         services,
         mobile_money_operator: mobileMoneyOperator || null,
         mobile_money_number: mobileMoneyNumber || null,
+        bank_name: bankName || null,
+        bank_account_number: bankAccountNumber || null,
         recruited_by_technician_id: recruitedByTechnicianId,
       });
     }

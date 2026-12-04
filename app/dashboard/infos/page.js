@@ -230,6 +230,7 @@ export default async function PersonalInfoPage({ searchParams }) {
           <input
             name="phone"
             defaultValue={profile?.phone || ""}
+            required
             placeholder="ex: +225 07 00 00 00 00"
             className="w-full rounded-lg border border-gray-300 p-2"
           />
@@ -241,6 +242,7 @@ export default async function PersonalInfoPage({ searchParams }) {
             <input
               name="emergencyContactName"
               defaultValue={profile?.emergency_contact_name || ""}
+              required
               placeholder="Nom complet"
               className="w-full rounded-lg border border-gray-300 p-2"
             />
@@ -250,6 +252,7 @@ export default async function PersonalInfoPage({ searchParams }) {
             <input
               name="emergencyContactPhone"
               defaultValue={profile?.emergency_contact_phone || ""}
+              required
               placeholder="Téléphone"
               className="w-full rounded-lg border border-gray-300 p-2"
             />
@@ -269,6 +272,7 @@ export default async function PersonalInfoPage({ searchParams }) {
             defaultBankName={artisan?.bank_name || ""}
             defaultBankAccountNumber={artisan?.bank_account_number || ""}
             bankFieldsDisabled={SENSITIVE_PROFILE_DATA_DISABLED}
+            required
           />
         </div>
 

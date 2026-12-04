@@ -12,6 +12,7 @@ export default function PaymentMethodFields({
   defaultBankName,
   defaultBankAccountNumber,
   bankFieldsDisabled = false,
+  required = false,
 }) {
   const [method, setMethod] = useState(defaultOperator || "");
   const isBank = method === "Compte bancaire";
@@ -21,6 +22,7 @@ export default function PaymentMethodFields({
       <select
         name="mobileMoneyOperator"
         value={method}
+        required={required}
         onChange={(e) => setMethod(e.target.value)}
         className="rounded-lg border border-gray-300 p-2"
       >
@@ -36,6 +38,7 @@ export default function PaymentMethodFields({
           name="bankAccountNumber"
           defaultValue={defaultBankAccountNumber || ""}
           placeholder="N° de compte / IBAN"
+          required={required}
           disabled={bankFieldsDisabled}
           className="rounded-lg border border-gray-300 p-2 disabled:bg-gray-100 disabled:text-gray-400"
         />
@@ -44,6 +47,7 @@ export default function PaymentMethodFields({
           name="mobileMoneyNumber"
           defaultValue={defaultNumber || ""}
           placeholder="Numéro"
+          required={required}
           className="rounded-lg border border-gray-300 p-2"
         />
       )}
@@ -53,6 +57,7 @@ export default function PaymentMethodFields({
           name="bankName"
           defaultValue={defaultBankName || ""}
           placeholder="Nom de la banque"
+          required={required}
           disabled={bankFieldsDisabled}
           className="col-span-2 rounded-lg border border-gray-300 p-2 disabled:bg-gray-100 disabled:text-gray-400"
         />

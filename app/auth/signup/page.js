@@ -1,11 +1,12 @@
 import { signup } from "../actions";
 import Link from "next/link";
-import { CI_CITIES, CONSTRUCTION_SERVICES, MOBILE_MONEY_OPERATORS } from "@/lib/constants";
+import { CI_CITIES, CONSTRUCTION_SERVICES, SENSITIVE_PROFILE_DATA_DISABLED } from "@/lib/constants";
 import ArtisanRegistrationExtras from "@/components/ArtisanRegistrationExtras";
 import CitySelect from "@/components/CitySelect";
 import RecruiterSelect from "@/components/RecruiterSelect";
 import CountryAndCitySelect from "@/components/CountryAndCitySelect";
 import PasswordField from "@/components/PasswordField";
+import PaymentMethodFields from "@/components/PaymentMethodFields";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -180,24 +181,16 @@ export default async function SignupPage({ searchParams }) {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="mb-1 block text-sm font-medium">Contact d'un proche</label>
-                  <input name="emergencyContactName" placeholder="Nom" className="w-full rounded-lg border border-gray-300 p-2" />
+                  <input name="emergencyContactName" required placeholder="Nom" className="w-full rounded-lg border border-gray-300 p-2" />
                 </div>
                 <div>
                   <label className="mb-1 block text-sm font-medium">Téléphone du proche</label>
-                  <input name="emergencyContactPhone" placeholder="Téléphone" className="w-full rounded-lg border border-gray-300 p-2" />
+                  <input name="emergencyContactPhone" required placeholder="Téléphone" className="w-full rounded-lg border border-gray-300 p-2" />
                 </div>
               </div>
               <div>
                 <label className="mb-1 block text-sm font-medium">Comment recevoir vos paiements</label>
-                <div className="grid grid-cols-2 gap-2">
-                  <select name="mobileMoneyOperator" defaultValue="" className="rounded-lg border border-gray-300 p-2">
-                    <option value="" disabled>Choisir</option>
-                    {MOBILE_MONEY_OPERATORS.map((op) => (
-                      <option key={op} value={op}>{op}</option>
-                    ))}
-                  </select>
-                  <input name="mobileMoneyNumber" placeholder="Numéro" className="rounded-lg border border-gray-300 p-2" />
-                </div>
+                <PaymentMethodFields required bankFieldsDisabled={SENSITIVE_PROFILE_DATA_DISABLED} />
               </div>
 
               {technicians.length > 0 && (
