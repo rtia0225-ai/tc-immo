@@ -11,7 +11,7 @@ import { SENSITIVE_PROFILE_DATA_DISABLED } from "@/lib/constants";
 // directement depuis le bouton "Partager ma position", pas via un
 // formulaire classique.
 export async function saveHomeLocation(latitude, longitude) {
-  if (SENSITIVE_PROFILE_DATA_DISABLED) return { error: "Pas encore disponible" };
+  if (SENSITIVE_PROFILE_DATA_DISABLED) return { error: "Pas encore disponible, ce sera possible bientôt." };
 
   const supabase = createClient();
 
