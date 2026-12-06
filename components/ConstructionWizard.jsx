@@ -98,6 +98,18 @@ export default function ConstructionWizard() {
     setCurrentStep(FIRST_STEP);
   };
 
+  // Permet de sortir du simulateur à tout moment (question en cours,
+  // résultat, ou refus) pour revenir à la page normale, sans rester
+  // coincé à devoir répondre ou recommencer (cf. demande de Rose du
+  // 2026-12-06 : "qu'il ait la possibilité d'annuler ou de retourner à
+  // la page normale").
+  const close = () => {
+    setAnswers({});
+    setHistory([]);
+    setCurrentStep(FIRST_STEP);
+    setStarted(false);
+  };
+
   if (!started) {
     return (
       <div className="mx-auto max-w-xl rounded-xl border border-white/30 bg-black/30 p-6 text-center shadow-2xl backdrop-blur-md sm:p-8">
@@ -130,13 +142,23 @@ export default function ConstructionWizard() {
   const roadmap = isResult ? buildRoadmap(answers) : [];
 
   return (
-    <div className="mx-auto max-w-xl rounded-xl border border-white/30 bg-black/30 p-6 text-left shadow-2xl backdrop-blur-md sm:p-8">
+    <div className="relative mx-auto max-w-xl rounded-xl border border-white/30 bg-black/30 p-6 text-left shadow-2xl backdrop-blur-md sm:p-8">
+      <button
+        type="button"
+        onClick={close}
+        aria-label="Fermer le simulateur"
+        className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full text-white/70 hover:bg-white/10 hover:text-white"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </button>
       {isQuestion && (
           <>
             <p className="text-xs font-semibold uppercase tracking-wide text-white/70">
               Étape {history.length + 1}
             </p>
-            <h3 className="font-heading mt-2 text-lg font-bold text-white">
+            <h3 className="font-heading mt-2 pr-8 text-lg font-bold text-white">
               {step.question}
             </h3>
             <div className="mt-4 flex flex-col gap-2">
@@ -168,7 +190,7 @@ export default function ConstructionWizard() {
             <p className="text-xs font-semibold uppercase tracking-wide text-white/70">
               Merci pour votre réponse
             </p>
-            <h3 className="font-heading mt-2 text-lg font-bold text-white">
+            <h3 className="font-heading mt-2 pr-8 text-lg font-bold text-white">
               Nous ne pouvons pas encore vous accompagner pour ce terrain
             </h3>
             <p className="mt-3 text-sm leading-relaxed text-white/85">
@@ -201,7 +223,7 @@ export default function ConstructionWizard() {
             <p className="text-xs font-semibold uppercase tracking-wide text-white/70">
               Votre feuille de route
             </p>
-            <h3 className="font-heading mt-2 text-lg font-bold text-white">
+            <h3 className="font-heading mt-2 pr-8 text-lg font-bold text-white">
               {roadmap.length === 0
                 ? "Vous êtes déjà prêt·e à déposer votre Permis de Construire."
                 : `Voici les ${roadmap.length} étape${roadmap.length > 1 ? "s" : ""} qu'il vous reste, jusqu'à la construction et au suivi de chantier à distance`}
