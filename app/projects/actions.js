@@ -83,6 +83,42 @@ En signant ce contrat, les deux parties reconnaissent avoir convenu de ces terme
 // requestMilestoneChanges), avant que le contrat ne soit généré et signé.
 // Seul le client peut initier cette action (vérifié aussi au niveau de la
 // page /projects/new).
+// Accord de confidentialité (NDA) que doit signer tout compte "testeur"
+// avant de démarrer un projet (cf. demande de Rose du 2026-12-06). Un
+// enregistrement réel (contrairement aux faux documents de test) : nom
+// complet saisi par le testeur, date posée automatiquement par le
+// serveur (jamais modifiable depuis le formulaire), un seul par compte.
+export async function signNda(formData) {
+  const supabase = createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/auth/login");
+
+  const fullName = formData.get("fullName")?.trim();
+  const returnTo = formData.get("returnTo") || "/projects";
+
+  if (!fullName) {
+    redirect(`${returnTo}&error=${encodeURIComponent("Merci d'indiquer votre nom complet pour signer.")}`);
+  }
+
+  const { data: profile } = await supabase.from("profiles").select("phone").eq("id", user.id).single();
+
+  const { error } = await supabase.from("nda_signatures").insert({
+    user_id: user.id,
+    full_name: fullName,
+    email: user.email || null,
+    phone: profile?.phone || null,
+  });
+
+  if (error) {
+    redirect(`${returnTo}&error=${encodeURIComponent("La signature n'a pas pu être enregistrée, merci de réessayer.")}`);
+  }
+
+  redirect(returnTo);
+}
+
 export async function createProject(formData) {
   const supabase = createClient();
 
