@@ -39,9 +39,30 @@ export default async function NewProjectPage({ searchParams }) {
 
   const { data: artisan } = await supabase
     .from("artisan_profiles")
-    .select("id, trade, currency, profiles ( full_name )")
+    .select("id, trade, currency, profiles ( full_name, is_test_bot )")
     .eq("id", artisanId)
     .single();
+
+  // Un testeur n'a le feu vert que sur un professionnel de test — sur un
+  // profil réel, il est traité exactement comme un vrai client (cf.
+  // demande de Rose du 2026-12-06 : "s'il décide de partir sur des
+  // profils autres, c'est censé lui dire non, c'est pas disponible").
+  const testerCanActHere = !!profile?.is_tester && !!artisan?.profiles?.is_test_bot;
+
+  // Ce blocage doit s'appliquer même si le testeur a déjà sa pièce
+  // d'identité de test en place (donc même en sautant la vérification
+  // ci-dessous) : un testeur qui vise un profil réel ne doit jamais
+  // atteindre l'étape suivante, quel que soit l'état de son compte.
+  if (profile?.is_tester && !isAdmin && !testerCanActHere && SENSITIVE_PROFILE_DATA_DISABLED) {
+    return (
+      <div className="mx-auto max-w-md px-4 py-12">
+        <h1 className="font-heading text-2xl font-bold">Bientôt disponible</h1>
+        <p className="mt-3 text-sm text-gray-600">
+          Le démarrage de projet sera bientôt disponible. Nous reviendrons vers vous dès que cette étape sera ouverte.
+        </p>
+      </div>
+    );
+  }
 
   // Pièce d'identité obligatoire avant de démarrer un projet, pas avant,
   // le client reste libre de naviguer/discuter sans la fournir.
@@ -49,9 +70,10 @@ export default async function NewProjectPage({ searchParams }) {
     // Tant que l'envoi de documents reste gelé (procédures de vérification
     // de Rose en cours), inutile d'afficher un formulaire qui mènera de
     // toute façon à une erreur : on prévient simplement que l'étape arrive
-    // bientôt — sauf pour un compte client "testeur", qui doit pouvoir
-    // dérouler tout le parcours normalement (cf. demande du 2026-12-06).
-    if (SENSITIVE_PROFILE_DATA_DISABLED && !profile?.is_tester) {
+    // bientôt — sauf pour un compte client "testeur" qui vise un
+    // professionnel de test, qui doit pouvoir dérouler tout le parcours
+    // normalement (cf. demande du 2026-12-06).
+    if (SENSITIVE_PROFILE_DATA_DISABLED && !testerCanActHere) {
       return (
         <div className="mx-auto max-w-md px-4 py-12">
           <h1 className="font-heading text-2xl font-bold">Bientôt disponible</h1>

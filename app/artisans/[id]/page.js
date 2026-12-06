@@ -64,11 +64,6 @@ export default async function ArtisanProfilePage({ params }) {
     viewerIsAdmin = !!viewerProfile?.is_admin;
     viewerIsTester = !!viewerProfile?.is_tester;
   }
-  // Un compte testeur doit pouvoir suivre tout le parcours réel (contacter,
-  // démarrer un projet) comme un admin qui teste, pas atterrir sur la page
-  // "pas encore disponible" prévue pour les vrais visiteurs en pré-ouverture.
-  const viewerCanAct = viewerIsAdmin || viewerIsTester;
-
   // Un visiteur pas encore connecté crée d'abord un compte client (capture
   // du lead) avant de voir "bientôt disponible" ; un client déjà connecté y
   // va directement.
@@ -119,6 +114,12 @@ export default async function ArtisanProfilePage({ params }) {
   if (!artisan) {
     return <p className="px-4 py-12">Professionnel introuvable.</p>;
   }
+
+  // Un testeur n'a le feu vert (contacter, démarrer un projet) que sur un
+  // profil de test — sur un profil réel, il est traité exactement comme un
+  // vrai client, donc gelé par "bientôt disponible" comme n'importe qui
+  // (cf. demande de Rose du 2026-12-06).
+  const viewerCanAct = viewerIsAdmin || (viewerIsTester && !!artisan.profiles?.is_test_bot);
 
   const firstName = firstNameOnly(artisan.profiles?.full_name);
   const ratings = (reviews || []).map((r) => r.rating).filter((r) => typeof r === "number");
