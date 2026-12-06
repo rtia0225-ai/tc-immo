@@ -96,26 +96,21 @@ export default async function HomePage() {
           réunis dans le même bloc, la première impression ne doit pas
           être coupée. */}
       <section className="relative flex min-h-[400px] flex-col overflow-hidden bg-white sm:min-h-[640px] lg:min-h-[720px]">
-        {/* Sur mobile : la photo entière reste visible (object-contain),
-            jamais recadrée ni zoomée, quitte à garder un peu de fond uni
-            de part et d'autre. À partir de sm, assez de largeur pour
-            recouvrir le cadre sans recadrage excessif (object-cover). */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/hero-elephants.jpg"
           alt="Savane en Côte d'Ivoire"
-          className="absolute inset-0 h-full w-full object-contain sm:object-cover"
+          className="absolute inset-0 h-full w-full object-cover"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/35 to-black/70" />
 
         <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-8 px-4 py-8 text-white sm:gap-10 sm:py-14">
           <div className="flex max-w-2xl gap-5">
             <div className="mt-2 w-1 shrink-0 self-stretch rounded-full bg-brand" aria-hidden="true" />
             <div>
-              <h1 className="font-heading text-4xl font-extrabold leading-[1.1] sm:text-5xl">
+              <h1 className="font-heading text-4xl font-extrabold leading-[1.1] drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)] sm:text-5xl">
                 {heroTitle}
               </h1>
-              <p className="mt-4 max-w-md text-base text-white/90 sm:text-lg">
+              <p className="mt-4 max-w-md text-base text-white/95 drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] sm:text-lg">
                 {heroSubtitle}
               </p>
             </div>
@@ -128,14 +123,15 @@ export default async function HomePage() {
         <div className="relative z-10 mx-auto w-full max-w-6xl px-4 pb-10">
           <form
             action="/artisans"
-            className="grid gap-px rounded-xl bg-brand shadow-xl sm:grid-cols-5"
+            className="grid grid-cols-2 gap-px rounded-xl bg-brand shadow-xl sm:grid-cols-5"
           >
             {/* overflow-hidden a été retiré : il arrondissait joliment les
                 coins du bandeau, mais coupait aussi la liste déroulante des
                 villes qui dépasse par le bas. L'arrondi des coins extrêmes
                 est donc refait ici, cellule par cellule, plutôt que par un
-                clip global. */}
-            <div className="rounded-t-xl bg-white p-3 sm:rounded-l-xl sm:rounded-tr-none">
+                clip global. Sur téléphone, le bandeau est sur deux colonnes
+                (2x2 + bouton pleine largeur) plutôt qu'empilé en 5 blocs. */}
+            <div className="rounded-tl-xl bg-white p-3 sm:rounded-l-xl sm:rounded-tr-none">
               <label className="block text-[11px] font-semibold uppercase tracking-wide text-gray-400">Métier</label>
               <select name="trade" defaultValue="" className="mt-0.5 w-full border-0 bg-transparent p-0 text-sm font-medium text-ink focus:outline-none">
                 <option value="">Tous</option>
@@ -144,7 +140,7 @@ export default async function HomePage() {
                 ))}
               </select>
             </div>
-            <div className="bg-white p-3">
+            <div className="rounded-tr-xl bg-white p-3 sm:rounded-none">
               <label className="block text-[11px] font-semibold uppercase tracking-wide text-gray-400">Type de bien</label>
               <select name="house_type" defaultValue="" className="mt-0.5 w-full border-0 bg-transparent p-0 text-sm font-medium text-ink focus:outline-none">
                 <option value="">Tous</option>
@@ -173,7 +169,7 @@ export default async function HomePage() {
             </div>
             <button
               type="submit"
-              className="flex items-center justify-center gap-2 rounded-b-xl bg-brand p-4 text-sm font-bold text-white hover:bg-brand-dark sm:rounded-r-xl sm:rounded-bl-none"
+              className="col-span-2 flex items-center justify-center gap-2 rounded-b-xl bg-brand p-4 text-sm font-bold text-white hover:bg-brand-dark sm:col-span-1 sm:rounded-r-xl sm:rounded-bl-none"
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                 <circle cx="11" cy="11" r="8" />

@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { buildWizardReportHtml } from "@/lib/wizardReportEmail";
+import { buildWizardReportPdfBuffer } from "@/lib/wizardReportPdf";
 
 const EMAIL_PATTERN = /^[a-z0-9._%+-]{2,}@[a-z0-9-]{2,}\.[a-z]{2,}$/i;
 
@@ -41,6 +41,8 @@ export async function POST(request) {
     // conséquences.
     await supabase.from("wizard_report_leads").insert({ email, answers });
 
+    const pdfBuffer = await buildWizardReportPdfBuffer(answers);
+
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
@@ -50,8 +52,14 @@ export async function POST(request) {
       body: JSON.stringify({
         from: "TCHolding-Immo <contact@tcholding-immo.com>",
         to: email,
-        subject: "Votre rapport détaillé : construire en Côte d'Ivoire, étape par étape",
-        html: buildWizardReportHtml(answers),
+        subject: "Votre feuille de route : construire en Côte d'Ivoire",
+        text: "Bonjour,\n\nVoici, en pièce jointe, votre feuille de route pour construire en Côte d'Ivoire, d'après vos réponses dans le simulateur.\n\nL'équipe TCHolding-Immo",
+        attachments: [
+          {
+            filename: "feuille-de-route-tcholding-immo.pdf",
+            content: pdfBuffer.toString("base64"),
+          },
+        ],
       }),
     });
 
