@@ -97,10 +97,14 @@ export async function signNda(formData) {
   if (!user) redirect("/auth/login");
 
   const fullName = formData.get("fullName")?.trim();
+  const signatureUrl = formData.get("signatureUrl")?.trim();
   const returnTo = formData.get("returnTo") || "/projects";
 
   if (!fullName) {
     redirect(`${returnTo}&error=${encodeURIComponent("Merci d'indiquer votre nom complet pour signer.")}`);
+  }
+  if (!signatureUrl) {
+    redirect(`${returnTo}&error=${encodeURIComponent("Merci de tracer votre signature avant de valider.")}`);
   }
 
   const { data: profile } = await supabase.from("profiles").select("phone").eq("id", user.id).single();
@@ -110,6 +114,7 @@ export async function signNda(formData) {
     full_name: fullName,
     email: user.email || null,
     phone: profile?.phone || null,
+    signature_image_url: signatureUrl,
   });
 
   if (error) {

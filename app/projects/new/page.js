@@ -1,4 +1,4 @@
-import { createProject, signNda } from "../actions";
+import { createProject } from "../actions";
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { uploadIdDocument } from "@/lib/idDocumentActions";
@@ -9,6 +9,7 @@ import GpsCaptureButton from "@/components/GpsCaptureButton";
 import SubmitButton from "@/components/SubmitButton";
 import TestAccountNotice from "@/components/TestAccountNotice";
 import NdaDocument from "@/components/NdaDocument";
+import NdaSignForm from "@/components/NdaSignForm";
 import { ndaParagraphs } from "@/lib/legalDocuments";
 import { firstNameOnly } from "@/lib/displayName";
 
@@ -136,38 +137,7 @@ export default async function NewProjectPage({ searchParams }) {
             />
           </div>
 
-          <form action={signNda} className="mt-6 rounded-lg bg-white shadow-card p-5">
-            <input type="hidden" name="returnTo" value={`${currentPath}`} />
-            <div className="grid gap-2 text-sm sm:grid-cols-2">
-              <p>
-                <span className="font-medium">Pour TCHolding-Immo :</span> Tia Carelle, Gérante
-              </p>
-              <p className="font-medium">Le Participant :</p>
-            </div>
-
-            <label className="mt-3 block text-sm font-medium">Nom complet (signature)</label>
-            <input
-              name="fullName"
-              required
-              defaultValue={profile?.full_name || ""}
-              placeholder="Votre nom et prénom"
-              className="mt-1 w-full rounded-lg border border-gray-300 p-2 text-sm"
-            />
-
-            <label className="mt-4 flex items-start gap-2 text-sm text-gray-600">
-              <input type="checkbox" required className="mt-1" />
-              « Lu et approuvé » — je confirme avoir lu cet accord et j'en accepte les termes.
-            </label>
-
-            <p className="mt-2 text-xs text-gray-400">La date sera apposée automatiquement au moment de la signature.</p>
-
-            <SubmitButton
-              pendingLabel="Signature en cours…"
-              className="mt-4 rounded-lg bg-brand px-6 py-3 font-heading font-bold text-white hover:bg-brand-dark disabled:opacity-60"
-            >
-              Signer l'accord
-            </SubmitButton>
-          </form>
+          <NdaSignForm userId={user.id} defaultFullName={profile?.full_name || ""} returnTo={currentPath} />
         </div>
       );
     }
