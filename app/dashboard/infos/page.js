@@ -6,6 +6,7 @@ import { uploadIdDocument, uploadProfessionalOrderDocument, uploadInsuranceDocum
 import { CI_CITIES, ID_DOCUMENT_TYPES, SENSITIVE_PROFILE_DATA_DISABLED } from "@/lib/constants";
 import ShareLocationButton from "@/components/ShareLocationButton";
 import FileInputButton from "@/components/FileInputButton";
+import DirectDocumentUploadForm from "@/components/DirectDocumentUploadForm";
 import CitySelect from "@/components/CitySelect";
 import PaymentMethodFields from "@/components/PaymentMethodFields";
 
@@ -81,8 +82,16 @@ export default async function PersonalInfoPage({ searchParams }) {
             </a>
           </p>
         )}
-        <form action={uploadIdDocument} className="mt-3 flex flex-col gap-2">
-          <input type="hidden" name="returnTo" value="/dashboard/infos" />
+        <DirectDocumentUploadForm
+          finalizeAction={uploadIdDocument}
+          fileFieldName="idDocument"
+          pathSuffix="piece-identite"
+          userId={user.id}
+          returnTo="/dashboard/infos"
+          blocked={SENSITIVE_PROFILE_DATA_DISABLED}
+          submitLabel="Envoyer"
+          submitClassName="shrink-0 rounded-lg bg-forest px-3 py-2 text-xs font-semibold text-white hover:bg-forest-dark disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed"
+        >
           <select
             name="documentType"
             required={!SENSITIVE_PROFILE_DATA_DISABLED}
@@ -102,23 +111,15 @@ export default async function PersonalInfoPage({ searchParams }) {
             placeholder="Numéro de la pièce"
             className="rounded-lg border border-gray-300 p-2 text-sm disabled:bg-gray-100 disabled:text-gray-400"
           />
-          <div className="flex items-center gap-2">
-            <FileInputButton
-              name="idDocument"
-              accept="image/*,.pdf"
-              required={!SENSITIVE_PROFILE_DATA_DISABLED}
-              disabled={SENSITIVE_PROFILE_DATA_DISABLED}
-              label="Choisir un fichier"
-            />
-            <button
-              type="submit"
-              disabled={SENSITIVE_PROFILE_DATA_DISABLED}
-              className="shrink-0 rounded-lg bg-forest px-3 py-2 text-xs font-semibold text-white hover:bg-forest-dark disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed"
-            >
-              Envoyer
-            </button>
-          </div>
-        </form>
+          <FileInputButton
+            name="idDocument"
+            accept="image/*,.pdf"
+            required={!SENSITIVE_PROFILE_DATA_DISABLED}
+            disabled={SENSITIVE_PROFILE_DATA_DISABLED}
+            label="Choisir un fichier"
+            compress
+          />
+        </DirectDocumentUploadForm>
       </section>
 
       {/* Autres documents professionnels : attestation d'inscription à
@@ -139,23 +140,25 @@ export default async function PersonalInfoPage({ searchParams }) {
           {artisan?.professional_order_document_url && (
             <p className="mt-1 text-sm text-forest">✓ Document déjà envoyé</p>
           )}
-          <form action={uploadProfessionalOrderDocument} className="mt-2 flex items-center gap-2">
-            <input type="hidden" name="returnTo" value="/dashboard/infos" />
+          <DirectDocumentUploadForm
+            finalizeAction={uploadProfessionalOrderDocument}
+            fileFieldName="professionalOrderDocument"
+            pathSuffix="attestation-ordre"
+            userId={user.id}
+            returnTo="/dashboard/infos"
+            blocked={SENSITIVE_PROFILE_DATA_DISABLED}
+            submitLabel="Envoyer"
+            submitClassName="shrink-0 rounded-lg bg-forest px-3 py-2 text-xs font-semibold text-white hover:bg-forest-dark disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed"
+          >
             <FileInputButton
               name="professionalOrderDocument"
               accept="image/*,.pdf"
               required={!SENSITIVE_PROFILE_DATA_DISABLED}
               disabled={SENSITIVE_PROFILE_DATA_DISABLED}
               label="Choisir un fichier"
+              compress
             />
-            <button
-              type="submit"
-              disabled={SENSITIVE_PROFILE_DATA_DISABLED}
-              className="shrink-0 rounded-lg bg-forest px-3 py-2 text-xs font-semibold text-white hover:bg-forest-dark disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed"
-            >
-              Envoyer
-            </button>
-          </form>
+          </DirectDocumentUploadForm>
         </div>
 
         <div className="mt-5">
@@ -163,23 +166,25 @@ export default async function PersonalInfoPage({ searchParams }) {
           {artisan?.insurance_document_url && (
             <p className="mt-1 text-sm text-forest">✓ Document déjà envoyé</p>
           )}
-          <form action={uploadInsuranceDocument} className="mt-2 flex items-center gap-2">
-            <input type="hidden" name="returnTo" value="/dashboard/infos" />
+          <DirectDocumentUploadForm
+            finalizeAction={uploadInsuranceDocument}
+            fileFieldName="insuranceDocument"
+            pathSuffix="assurance"
+            userId={user.id}
+            returnTo="/dashboard/infos"
+            blocked={SENSITIVE_PROFILE_DATA_DISABLED}
+            submitLabel="Envoyer"
+            submitClassName="shrink-0 rounded-lg bg-forest px-3 py-2 text-xs font-semibold text-white hover:bg-forest-dark disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed"
+          >
             <FileInputButton
               name="insuranceDocument"
               accept="image/*,.pdf"
               required={!SENSITIVE_PROFILE_DATA_DISABLED}
               disabled={SENSITIVE_PROFILE_DATA_DISABLED}
               label="Choisir un fichier"
+              compress
             />
-            <button
-              type="submit"
-              disabled={SENSITIVE_PROFILE_DATA_DISABLED}
-              className="shrink-0 rounded-lg bg-forest px-3 py-2 text-xs font-semibold text-white hover:bg-forest-dark disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed"
-            >
-              Envoyer
-            </button>
-          </form>
+          </DirectDocumentUploadForm>
         </div>
 
         <form action={updateProfessionalNumbers} className="mt-5 grid gap-3 sm:grid-cols-3">

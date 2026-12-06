@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { uploadIdDocument } from "@/lib/idDocumentActions";
 import { ID_DOCUMENT_TYPES, SENSITIVE_PROFILE_DATA_DISABLED } from "@/lib/constants";
 import FileInputButton from "@/components/FileInputButton";
+import DirectDocumentUploadForm from "@/components/DirectDocumentUploadForm";
 import GpsCaptureButton from "@/components/GpsCaptureButton";
 import SubmitButton from "@/components/SubmitButton";
 import { firstNameOnly } from "@/lib/displayName";
@@ -68,8 +69,15 @@ export default async function NewProjectPage({ searchParams }) {
           <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-600">{searchParams.error}</p>
         )}
 
-        <form action={uploadIdDocument} className="mt-6 flex flex-col gap-3">
-          <input type="hidden" name="returnTo" value={currentPath} />
+        <DirectDocumentUploadForm
+          finalizeAction={uploadIdDocument}
+          fileFieldName="idDocument"
+          pathSuffix="piece-identite"
+          userId={user.id}
+          returnTo={currentPath}
+          submitLabel="Envoyer et continuer"
+          submitClassName="mt-2 rounded-lg bg-brand py-3 font-heading font-bold text-white hover:bg-brand-dark disabled:opacity-60"
+        >
           <select
             name="documentType"
             required
@@ -87,14 +95,8 @@ export default async function NewProjectPage({ searchParams }) {
             placeholder="Numéro de la pièce"
             className="w-full rounded-lg border border-gray-300 p-2 text-sm"
           />
-          <FileInputButton name="idDocument" accept="image/*,.pdf" required label="Choisir un fichier" />
-          <button
-            type="submit"
-            className="mt-2 rounded-lg bg-brand py-3 font-heading font-bold text-white hover:bg-brand-dark"
-          >
-            Envoyer et continuer
-          </button>
-        </form>
+          <FileInputButton name="idDocument" accept="image/*,.pdf" required label="Choisir un fichier" compress />
+        </DirectDocumentUploadForm>
       </div>
     );
   }
