@@ -238,11 +238,12 @@ export default function ConstructionWizard() {
                     <p className="font-heading font-bold text-white">{s.title}</p>
                     <p className="mt-1 text-sm leading-relaxed text-white/85">{s.text}</p>
 
-                    <p className="mt-2 text-xs text-white/70">
-                      <strong className="text-white">Que fait {PROFESSIONAL_LABEL[p.trade] || p.trade} ?</strong>
-                      <br />
-                      {p.note}
-                    </p>
+                    <details className="mt-2 text-xs text-white/70">
+                      <summary className="cursor-pointer font-bold text-white">
+                        Que fait {PROFESSIONAL_LABEL[p.trade] || p.trade} ?
+                      </summary>
+                      <p className="mt-1.5">{p.note}</p>
+                    </details>
 
                     <div className="mt-2">
                       <Link

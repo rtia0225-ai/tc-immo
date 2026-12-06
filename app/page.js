@@ -102,6 +102,10 @@ export default async function HomePage() {
           alt="Savane en Côte d'Ivoire"
           className="absolute inset-0 h-full w-full object-cover"
         />
+        {/* Dégradé uniquement en haut (derrière le titre), qui s'estompe
+            avant d'arriver sur la carte du simulateur : pas de voile sur
+            toute la photo. */}
+        <div className="absolute inset-x-0 top-0 h-48 bg-gradient-to-b from-black/60 to-transparent sm:h-64 lg:h-72" />
 
         <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-8 px-4 py-8 text-white sm:gap-10 sm:py-14">
           <div className="flex max-w-2xl gap-5">
