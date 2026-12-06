@@ -48,12 +48,6 @@ export default async function ArtisansPage({ searchParams }) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  let viewerIsTester = false;
-  if (user) {
-    const { data: viewerProfile } = await supabase.from("profiles").select("is_tester").eq("id", user.id).maybeSingle();
-    viewerIsTester = !!viewerProfile?.is_tester;
-  }
-
   if (house_type) {
     await supabase.from("search_analytics").insert({
       house_type,
@@ -74,12 +68,9 @@ export default async function ArtisansPage({ searchParams }) {
     .eq("is_suspended", false)
     .order("is_verified", { ascending: false });
 
-  // Les comptes "professionnels de test" n'apparaissent dans les résultats
-  // que pour un compte testeur connecté — jamais pour un vrai client ou un
-  // visiteur non connecté, afin de ne jamais polluer le site réel.
-  let artisans = (allArtisans || []).filter(
-    (a) => a.profiles?.approval_status === "approved" && (viewerIsTester || !a.profiles?.is_test_bot)
-  );
+  // Les profils "professionnels de test" sont visibles par tout le monde,
+  // comme les autres (demande de Rose du 2026-12-06).
+  let artisans = (allArtisans || []).filter((a) => a.profiles?.approval_status === "approved");
 
   artisans = artisans.filter((a) => {
     const matchesTrade =

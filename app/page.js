@@ -51,25 +51,14 @@ export default async function HomePage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  let viewerIsTester = false;
-  if (user) {
-    const { data: viewerProfile } = await supabase.from("profiles").select("is_tester").eq("id", user.id).maybeSingle();
-    viewerIsTester = !!viewerProfile?.is_tester;
-  }
-
-  let artisansQuery = supabase
+  // Les profils "professionnels de test" apparaissent en vitrine pour tout
+  // le monde, comme les autres (demande de Rose du 2026-12-06).
+  const { data: allArtisans } = await supabase
     .from("artisan_profiles")
     .select(`id, trade, is_verified, years_experience, services, mobility_scope, profiles!inner ( full_name, city, avatar_url, approval_status, is_test_bot )`)
     .eq("is_suspended", false)
-    .eq("profiles.approval_status", "approved");
-
-  // Les comptes "professionnels de test" n'apparaissent en vitrine que pour
-  // un compte testeur connecté — jamais pour un vrai client ou un visiteur.
-  if (!viewerIsTester) {
-    artisansQuery = artisansQuery.eq("profiles.is_test_bot", false);
-  }
-
-  const { data: allArtisans } = await artisansQuery.order("is_verified", { ascending: false });
+    .eq("profiles.approval_status", "approved")
+    .order("is_verified", { ascending: false });
 
   // Mélange en alternance par métier (1 maçon, 1 architecte, 1
   // géomètre...), pour qu'un seul métier très représenté ne truste pas
