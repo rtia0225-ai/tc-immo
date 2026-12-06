@@ -27,12 +27,14 @@ export async function createArtisanInvite(formData) {
 
   const note = (formData.get("note") || "").trim() || null;
   const preApproved = formData.get("preApproved") === "on";
+  const trade = (formData.get("trade") || "").trim() || null;
 
   const token = crypto.randomBytes(18).toString("base64url");
 
   const { error } = await supabase.from("artisan_invites").insert({
     token,
     note,
+    trade,
     pre_approved: preApproved,
     created_by: user.id,
   });

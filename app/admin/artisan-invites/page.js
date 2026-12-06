@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import AdminNav from "@/components/AdminNav";
 import { createArtisanInvite, deleteArtisanInvite } from "./actions";
+import { PROVIDER_CONTRACTS } from "@/lib/providerContracts";
 
 export default async function ArtisanInvitesPage({ searchParams }) {
   const supabase = createClient();
@@ -21,7 +22,11 @@ export default async function ArtisanInvitesPage({ searchParams }) {
   const createdToken = searchParams?.created;
   const createdInvite = createdToken ? invites?.find((i) => i.token === createdToken) : null;
   const baseUrl = "https://www.tcholding-immo.com";
-  const linkFor = (token) => `${baseUrl}/auth/signup?role=artisan&invite=${token}`;
+  // Le lien mène d'abord sur le contrat de partenariat professionnel /
+  // plateforme (texte propre à chaque métier) ; une fois signé, la
+  // personne est envoyée vers la création de son compte — cf. demande de
+  // Rose du 2026-12-06.
+  const linkFor = (token) => `${baseUrl}/invite/${token}/contract`;
 
   return (
     <div>
@@ -29,10 +34,12 @@ export default async function ArtisanInvitesPage({ searchParams }) {
       <div className="mx-auto max-w-3xl px-4 py-10">
         <h1 className="font-heading text-2xl font-bold text-ink">Inviter un professionnel</h1>
         <p className="mt-1 text-sm text-gray-500">
-          Pour quelqu'un que vous avez déjà rencontré : générez un lien, envoyez-le-lui. Il arrive sur le
-          vrai formulaire d'inscription et renseigne lui-même toutes ses informations et ses identifiants —
-          vous ne remplissez rien pour lui. La seule différence : pas de rendez-vous visio à réserver
-          (puisque vous l'avez déjà rencontré), et son compte est directement approuvé.
+          Pour quelqu'un que vous avez déjà rencontré : générez un lien, envoyez-le-lui. Il arrive d'abord
+          sur le contrat de partenariat correspondant à son métier (sans durée limitée pour le lire), le
+          signe à main levée — une copie lui est envoyée par e-mail, ainsi qu'à vous — puis il est envoyé
+          vers le vrai formulaire d'inscription, où il renseigne lui-même toutes ses informations et ses
+          identifiants. La seule différence : pas de rendez-vous visio à réserver (puisque vous l'avez déjà
+          rencontré), et son compte est directement approuvé.
         </p>
 
         {searchParams?.error && (
@@ -49,6 +56,19 @@ export default async function ArtisanInvitesPage({ searchParams }) {
 
         <form action={createArtisanInvite} className="mt-6 flex flex-col gap-3 rounded-lg bg-white p-5 shadow-card">
           <h2 className="font-heading text-sm font-bold">Nouvelle invitation</h2>
+
+          <div>
+            <label className="mb-1 block text-xs font-medium">Métier</label>
+            <select name="trade" required className="w-full rounded-lg border border-gray-300 p-2 text-sm">
+              <option value="">— Choisir —</option>
+              {Object.keys(PROVIDER_CONTRACTS).map((trade) => (
+                <option key={trade} value={trade}>{trade}</option>
+              ))}
+            </select>
+            <p className="mt-1 text-[11px] text-gray-400">
+              Détermine le contrat de partenariat affiché avant l&apos;inscription.
+            </p>
+          </div>
 
           <div>
             <label className="mb-1 block text-xs font-medium">Note pour vous-même (optionnel)</label>
@@ -77,7 +97,10 @@ export default async function ArtisanInvitesPage({ searchParams }) {
           {(invites || []).map((inv) => (
             <div key={inv.id} className="flex items-center justify-between gap-3 rounded-lg bg-white p-3 text-sm shadow-card">
               <div className="min-w-0">
-                <p className="truncate font-medium">{inv.note || "(sans note)"}</p>
+                <p className="truncate font-medium">
+                  {inv.trade ? `${inv.trade} — ` : ""}
+                  {inv.note || "(sans note)"}
+                </p>
                 <p className="mt-0.5 truncate text-xs text-gray-500">
                   {inv.used_at ? `Compte créé le ${new Date(inv.used_at).toLocaleDateString("fr-FR")}` : linkFor(inv.token)}
                 </p>
