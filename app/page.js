@@ -4,7 +4,7 @@ import TrustBanner from "@/components/TrustBanner";
 import ConstructionWizard from "@/components/ConstructionWizard";
 import { CI_CITIES, CONSTRUCTION_SERVICES, HOUSE_TYPES, RECOMMENDATION_OPTIONS } from "@/lib/constants";
 import CitySelect from "@/components/CitySelect";
-import { firstNameOnly } from "@/lib/displayName";
+import { firstNameOnly, tradeLabel } from "@/lib/displayName";
 
 const STEPS = [
   {
@@ -226,7 +226,7 @@ export default async function HomePage() {
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0">
                         <path d="M3 7.5 12 3l9 4.5M4.5 10v9h15v-9" />
                       </svg>
-                      <span className="line-clamp-1">{a.trade}</span>
+                      <span className="line-clamp-1">{tradeLabel(a.trade, a.profiles?.is_test_bot)}</span>
                     </p>
                     {a.years_experience ? (
                       <p className="mt-1 flex items-center gap-1.5 text-xs text-gray-500">
