@@ -12,9 +12,13 @@ function describeAnswers(answers) {
   } else {
     if (answers.titre === "provisoire") parts.push("titre provisoire");
     if (answers.titre === "permanent") parts.push("titre permanent");
+    // Anciens leads (avant le 2026-12-06) : la question CU existait encore
+    // séparément et "simple" regroupait plain-pied et R+1.
     if (answers.cu === "non") parts.push("sans CU");
     if (answers.cu === "oui") parts.push("CU obtenu");
     if (answers.construction === "simple") parts.push("maison simple");
+    if (answers.construction === "plain-pied") parts.push("maison plain-pied");
+    if (answers.construction === "r1") parts.push("maison R+1");
     if (answers.construction === "grand") parts.push("grand bâtiment");
   }
   return parts.join(", ") || "N/A";

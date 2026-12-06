@@ -48,10 +48,7 @@ function ReportRequestForm({ answers }) {
 
   return (
     <div className="mt-6 rounded-lg border border-white/30 bg-white/10 p-4">
-      <p className="text-sm font-semibold text-white">Aller plus loin (facultatif)</p>
-      <p className="mt-1 text-xs leading-relaxed text-white/80">
-        Recevez par e-mail un rapport bien plus détaillé : ce que fait chaque acteur, et pourquoi chaque étape est nécessaire au regard de la réglementation ivoirienne.
-      </p>
+      <p className="text-sm font-semibold text-white">Aller plus loin</p>
       <form onSubmit={submit} className="mt-3 flex flex-col gap-2 sm:flex-row">
         <input
           type="email"
@@ -218,11 +215,28 @@ export default function ConstructionWizard() {
                     <p className="text-xs font-semibold text-white/70">Étape {i + 1}</p>
                     <p className="font-heading font-bold text-white">{s.title}</p>
                     <p className="mt-1 text-sm leading-relaxed text-white/85">{s.text}</p>
-                    {pros.map((p) => (
-                      <p key={p.trade} className="mt-2 text-xs text-white/70">
-                        <strong className="text-white">{p.trade}</strong> : {p.note}
-                      </p>
-                    ))}
+
+                    {/* Sur téléphone, le détail de qui fait quoi est replié par
+                        défaut (moins dense à lire) ; sur ordinateur, toujours
+                        affiché comme avant. */}
+                    <details className="mt-2 sm:hidden">
+                      <summary className="cursor-pointer text-xs font-semibold text-white/80">Qui fait quoi</summary>
+                      <div className="mt-1.5">
+                        {pros.map((p) => (
+                          <p key={p.trade} className="mt-1 text-xs text-white/70">
+                            <strong className="text-white">{p.trade}</strong> : {p.note}
+                          </p>
+                        ))}
+                      </div>
+                    </details>
+                    <div className="hidden sm:block">
+                      {pros.map((p) => (
+                        <p key={p.trade} className="mt-2 text-xs text-white/70">
+                          <strong className="text-white">{p.trade}</strong> : {p.note}
+                        </p>
+                      ))}
+                    </div>
+
                     <div className="mt-2 flex flex-wrap gap-2">
                       {pros.map((p) => (
                         <Link

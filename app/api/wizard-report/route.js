@@ -3,6 +3,14 @@ import { buildWizardReportHtml } from "@/lib/wizardReportEmail";
 
 const EMAIL_PATTERN = /^[a-z0-9._%+-]{2,}@[a-z0-9-]{2,}\.[a-z]{2,}$/i;
 
+// Plusieurs noms de variable acceptés : la clé Resend sur Vercel a été
+// recréée à un moment sous un autre nom (RESEND_NEW_API_KEY) sans que
+// l'ancien (RESEND_API_KEY) ne soit retiré — c'était la cause exacte de
+// l'échec systématique de cet envoi (401 silencieux côté Resend), cf.
+// lib/email.js et app/contact/actions.js.
+const RESEND_API_KEY =
+  process.env.RESEND_API_KEY || process.env.RESEND_NEW_API_KEY || process.env.RESEND;
+
 // Envoie, sur demande volontaire depuis le simulateur "Trouver ma
 // démarche" (ConstructionWizard, page d'accueil), un rapport détaillé par
 // e-mail sur les démarches de construction en Côte d'Ivoire. L'e-mail est
@@ -36,7 +44,7 @@ export async function POST(request) {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+        Authorization: `Bearer ${RESEND_API_KEY}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({

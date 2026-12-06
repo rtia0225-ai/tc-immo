@@ -95,10 +95,7 @@ export default async function HomePage() {
       {/* Hero plein écran : photo en fond, titre, simulateur et recherche
           réunis dans le même bloc, la première impression ne doit pas
           être coupée. */}
-      <section
-        className="relative flex min-h-[400px] flex-col overflow-hidden sm:min-h-[640px] lg:min-h-[720px]"
-        style={{ background: "radial-gradient(circle at center, #4a2c18 0%, #241307 65%, #140a04 100%)" }}
-      >
+      <section className="relative flex min-h-[400px] flex-col overflow-hidden bg-white sm:min-h-[640px] lg:min-h-[720px]">
         {/* Sur mobile : la photo entière reste visible (object-contain),
             jamais recadrée ni zoomée, quitte à garder un peu de fond uni
             de part et d'autre. À partir de sm, assez de largeur pour
@@ -176,7 +173,7 @@ export default async function HomePage() {
             </div>
             <button
               type="submit"
-              className="flex items-center justify-center gap-2 rounded-b-xl bg-brand text-sm font-bold text-white hover:bg-brand-dark sm:rounded-r-xl sm:rounded-bl-none"
+              className="flex items-center justify-center gap-2 rounded-b-xl bg-brand p-4 text-sm font-bold text-white hover:bg-brand-dark sm:rounded-r-xl sm:rounded-bl-none"
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                 <circle cx="11" cy="11" r="8" />
