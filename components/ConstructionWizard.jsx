@@ -231,48 +231,26 @@ export default function ConstructionWizard() {
 
             <div className="mt-4 flex flex-col gap-4">
               {roadmap.map((s, i) => {
-                const pros = Array.isArray(s.professional) ? s.professional : [s.professional];
+                const p = s.professional;
                 return (
                   <div key={s.title} className="border-l-2 border-white/40 pl-4">
                     <p className="text-xs font-semibold text-white/70">Étape {i + 1}</p>
                     <p className="font-heading font-bold text-white">{s.title}</p>
                     <p className="mt-1 text-sm leading-relaxed text-white/85">{s.text}</p>
 
-                    {/* Sur téléphone, le détail de qui fait quoi est replié par
-                        défaut (moins dense à lire) ; sur ordinateur, toujours
-                        affiché comme avant. */}
-                    <details className="mt-2 sm:hidden">
-                      <summary className="cursor-pointer text-xs font-semibold text-white/80">Qui intervient à cette étape</summary>
-                      <div className="mt-1.5">
-                        {pros.map((p) => (
-                          <p key={p.trade} className="mt-1.5 text-xs text-white/70">
-                            <strong className="text-white">Que fait {PROFESSIONAL_LABEL[p.trade] || p.trade} ?</strong>
-                            <br />
-                            {p.note}
-                          </p>
-                        ))}
-                      </div>
-                    </details>
-                    <div className="hidden sm:block">
-                      {pros.map((p) => (
-                        <p key={p.trade} className="mt-2 text-xs text-white/70">
-                          <strong className="text-white">Que fait {PROFESSIONAL_LABEL[p.trade] || p.trade} ?</strong>
-                          <br />
-                          {p.note}
-                        </p>
-                      ))}
-                    </div>
+                    <p className="mt-2 text-xs text-white/70">
+                      <strong className="text-white">Que fait {PROFESSIONAL_LABEL[p.trade] || p.trade} ?</strong>
+                      <br />
+                      {p.note}
+                    </p>
 
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {pros.map((p) => (
-                        <Link
-                          key={p.trade}
-                          href={`/artisans?trade=${encodeURIComponent(p.trade)}`}
-                          className="rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-dark"
-                        >
-                          Voir les {p.trade.toLowerCase()}s
-                        </Link>
-                      ))}
+                    <div className="mt-2">
+                      <Link
+                        href={`/artisans?trade=${encodeURIComponent(p.trade)}`}
+                        className="inline-block rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-dark"
+                      >
+                        Voir les {p.trade.toLowerCase()}s
+                      </Link>
                     </div>
                   </div>
                 );
