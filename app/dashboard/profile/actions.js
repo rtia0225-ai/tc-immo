@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { containsPhoneNumber, containsEmailAddress, containsExternalPlatformMention } from "@/lib/phoneFilter";
+import { MAX_REALISATION_PHOTOS } from "@/lib/constants";
 import { SENSITIVE_PROFILE_DATA_DISABLED } from "@/lib/constants";
 
 // Enregistre la position GPS capturée une seule fois (comme un partage de
@@ -214,21 +215,12 @@ export async function uploadAvatar(formData) {
   } = await supabase.auth.getUser();
   if (!user) redirect("/auth/login");
 
-  const file = formData.get("avatar");
-  if (!file || typeof file === "string" || file.size === 0) {
+  // Le fichier est déjà envoyé directement du navigateur vers le stockage
+  // par DirectUploadForm (un seul trajet, pas de double passage par le
+  // serveur) : on ne reçoit plus ici que le chemin où il a atterri.
+  const path = formData.get("documentUrl");
+  if (!path) {
     redirect("/dashboard/profile?error=Aucune+photo+sélectionnée");
-  }
-
-  const ext = file.name.split(".").pop() || "jpg";
-  const path = `${user.id}/avatar.${ext}`;
-  const arrayBuffer = await file.arrayBuffer();
-
-  const { error: uploadError } = await supabase.storage
-    .from("avatars")
-    .upload(path, arrayBuffer, { contentType: file.type, upsert: true });
-
-  if (uploadError) {
-    redirect(`/dashboard/profile?error=${encodeURIComponent(uploadError.message)}`);
   }
 
   const { data: publicUrlData } = supabase.storage.from("avatars").getPublicUrl(path);
@@ -252,8 +244,6 @@ export async function uploadAvatar(formData) {
 // Photo de réalisation : upload direct depuis l'appareil, stockée dans le
 // bucket "artisan-photos". Chaque photo est indépendante (pas de remplacement).
 // Limite : 5 photos maximum par artisan, imposée ici côté serveur.
-const MAX_REALISATION_PHOTOS = 5;
-
 export async function addArtisanPhoto(formData) {
   const supabase = createClient();
 
@@ -262,7 +252,16 @@ export async function addArtisanPhoto(formData) {
   } = await supabase.auth.getUser();
   if (!user) redirect("/auth/login");
 
-  const files = formData.getAll("photo").filter((f) => typeof f !== "string" && f.size > 0);
+  // Idem : les fichiers sont déjà dans le bucket "artisan-photos", envoyés
+  // directement par le navigateur (DirectUploadForm). On ne reçoit que
+  // leur chemin + type mime, jamais leurs octets.
+  let uploads = [];
+  try {
+    uploads = JSON.parse(formData.get("documentUrls") || "[]");
+  } catch {
+    uploads = [];
+  }
+  uploads = uploads.filter((u) => u && u.path);
   const caption = formData.get("caption");
 
   if (containsPhoneNumber(caption)) {
@@ -287,7 +286,7 @@ export async function addArtisanPhoto(formData) {
     );
   }
 
-  if (files.length === 0) {
+  if (uploads.length === 0) {
     redirect("/dashboard/profile?error=Aucune+photo+sélectionnée");
   }
 
@@ -306,33 +305,20 @@ export async function addArtisanPhoto(formData) {
     );
   }
 
-  const filesToUpload = files.slice(0, remainingSlots);
-  const skipped = files.length - filesToUpload.length;
+  const toKeep = uploads.slice(0, remainingSlots);
+  const skipped = uploads.length - toKeep.length;
 
-  for (const file of filesToUpload) {
-    const ext = file.name.split(".").pop() || "jpg";
-    // Un identifiant unique par fichier pour éviter que plusieurs photos
-    // envoyées à la même seconde ne s'écrasent entre elles.
-    const path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-    const arrayBuffer = await file.arrayBuffer();
-
-    const { error: uploadError } = await supabase.storage
-      .from("artisan-photos")
-      .upload(path, arrayBuffer, { contentType: file.type });
-
-    if (uploadError) {
-      redirect(`/dashboard/profile?error=${encodeURIComponent(uploadError.message)}`);
-    }
-
-    const { data: publicUrlData } = supabase.storage.from("artisan-photos").getPublicUrl(path);
-
-    await supabase.from("artisan_photos").insert({
-      artisan_id: user.id,
-      photo_url: publicUrlData.publicUrl,
-      caption: caption?.trim() || null,
-      media_type: file.type?.startsWith("video/") ? "video" : "image",
-    });
-  }
+  await Promise.all(
+    toKeep.map(async (u) => {
+      const { data: publicUrlData } = supabase.storage.from("artisan-photos").getPublicUrl(u.path);
+      await supabase.from("artisan_photos").insert({
+        artisan_id: user.id,
+        photo_url: publicUrlData.publicUrl,
+        caption: caption?.trim() || null,
+        media_type: u.type?.startsWith("video/") ? "video" : "image",
+      });
+    })
+  );
 
   if (skipped > 0) {
     redirect(

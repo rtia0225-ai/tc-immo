@@ -8,6 +8,10 @@ const nextConfig = {
       // silencieusement.
       bodySizeLimit: "10mb",
     },
+    // Permet à lib/notifications.js de reporter l'envoi réel des push/SMS
+    // après la réponse HTTP (via unstable_after), pour que l'utilisateur
+    // n'attende jamais la notification d'un tiers avant d'être redirigé.
+    after: true,
   },
   images: {
     remotePatterns: [

@@ -1,5 +1,6 @@
 import { toggleMilestone, uploadDeliverable } from "@/app/projects/milestones-actions";
 import FileInputButton from "@/components/FileInputButton";
+import DirectUploadForm from "@/components/DirectUploadForm";
 import { SINGLE_INSTALLMENT_TRADES, FINAL_DOCUMENT_TRADES } from "@/lib/constants";
 
 // Le schéma lui-même (les points reliés, pleins une fois l'étape
@@ -60,14 +61,22 @@ export default function ProjectTimeline({
                     — pas dans un encadré séparé. */}
                 {isActive && isArtisan && !m.is_completed && (
                   requiresDeliverable ? (
-                    <form action={uploadDeliverable} className="mt-1.5 flex flex-col items-center gap-1">
+                    <DirectUploadForm
+                      finalizeAction={uploadDeliverable}
+                      fileFieldName="document"
+                      bucket="project-deliverables"
+                      multiple
+                      buildPath={(file, i, authUserId) =>
+                        `${projectId}/${authUserId}/${m.id}-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 8)}.${file.name.split(".").pop() || "pdf"}`
+                      }
+                      className="mt-1.5 flex flex-col items-center gap-1"
+                      submitLabel="Envoyer et débloquer"
+                      submitClassName="text-[11px] font-bold text-brand hover:underline"
+                    >
                       <input type="hidden" name="milestoneId" value={m.id} />
                       <input type="hidden" name="projectId" value={projectId} />
                       <FileInputButton name="document" accept=".pdf,image/*" required label="Document" />
-                      <button type="submit" className="text-[11px] font-bold text-brand hover:underline">
-                        Envoyer et débloquer
-                      </button>
-                    </form>
+                    </DirectUploadForm>
                   ) : (
                     <form action={toggleMilestone} className="mt-1.5">
                       <input type="hidden" name="milestoneId" value={m.id} />

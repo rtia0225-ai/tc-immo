@@ -3,6 +3,7 @@
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { sendVoiceMessage } from "@/app/messages/actions";
+import { createClient } from "@/lib/supabase/client";
 
 export default function VoiceRecorder({ conversationId }) {
   const [status, setStatus] = useState("idle"); // idle | recording | sending | error
@@ -26,17 +27,35 @@ export default function VoiceRecorder({ conversationId }) {
         const blob = new Blob(chunksRef.current, { type: "audio/webm" });
 
         setStatus("sending");
-        const formData = new FormData();
-        formData.append("conversationId", conversationId);
-        formData.append("audio", blob, "voice-note.webm");
+        try {
+          // Même principe que les pièces jointes / documents : la note
+          // vocale part directement du navigateur vers le stockage (un
+          // seul trajet), le serveur ne reçoit que son chemin.
+          const supabase = createClient();
+          const {
+            data: { user },
+          } = await supabase.auth.getUser();
+          const path = `${user.id}/${Date.now()}.webm`;
+          const { error: uploadError } = await supabase.storage
+            .from("voice-notes")
+            .upload(path, blob, { contentType: "audio/webm" });
+          if (uploadError) throw new Error(uploadError.message);
 
-        const result = await sendVoiceMessage(formData);
-        if (result?.error) {
+          const formData = new FormData();
+          formData.append("conversationId", conversationId);
+          formData.append("documentUrl", path);
+
+          const result = await sendVoiceMessage(formData);
+          if (result?.error) {
+            setStatus("error");
+            setErrorMsg(result.error);
+          } else {
+            setStatus("idle");
+            router.refresh();
+          }
+        } catch (err) {
           setStatus("error");
-          setErrorMsg(result.error);
-        } else {
-          setStatus("idle");
-          router.refresh();
+          setErrorMsg(err.message || "Échec de l'envoi.");
         }
       };
 

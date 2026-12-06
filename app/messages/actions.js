@@ -134,9 +134,9 @@ export async function sendMessage(formData) {
 
   // Notifie tous les autres participants (plus seulement "l'autre partie" :
   // une conversation peut désormais en compter plus de deux).
-  for (const p of participants) {
-    if (p.user_id !== user.id) await notifyNewMessage(p.user_id);
-  }
+  await Promise.all(
+    participants.filter((p) => p.user_id !== user.id).map((p) => notifyNewMessage(p.user_id))
+  );
 
   redirect(`/messages/${conversationId}`);
 }
@@ -273,9 +273,9 @@ export async function startVideoCall(formData) {
     .from("conversation_participants")
     .select("user_id")
     .eq("conversation_id", conversationId);
-  for (const p of participantRows || []) {
-    if (p.user_id !== user.id) await notifyNewMessage(p.user_id);
-  }
+  await Promise.all(
+    (participantRows || []).filter((p) => p.user_id !== user.id).map((p) => notifyNewMessage(p.user_id))
+  );
 
   redirect(`/messages/${conversationId}`);
 }
@@ -304,9 +304,9 @@ export async function scheduleVideoMeeting(formData) {
     .from("conversation_participants")
     .select("user_id")
     .eq("conversation_id", conversationId);
-  for (const p of participantRows || []) {
-    if (p.user_id !== user.id) await notifyNewMessage(p.user_id);
-  }
+  await Promise.all(
+    (participantRows || []).filter((p) => p.user_id !== user.id).map((p) => notifyNewMessage(p.user_id))
+  );
 
   redirect(`/messages/${conversationId}`);
 }
@@ -320,25 +320,17 @@ export async function scheduleVideoMeeting(formData) {
 export async function sendVoiceMessage(formData) {
   const supabase = createClient();
   const conversationId = formData.get("conversationId");
-  const file = formData.get("audio");
+  // L'audio est déjà envoyé directement du navigateur vers le bucket
+  // "voice-notes" (même principe que les pièces jointes de messagerie) :
+  // on ne reçoit ici que le chemin de destination, jamais les octets.
+  const path = formData.get("documentUrl");
 
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user || !file || typeof file === "string" || file.size === 0) {
+  if (!user || !path) {
     return { error: "Échec de l'enregistrement." };
-  }
-
-  const path = `${user.id}/${Date.now()}.webm`;
-  const arrayBuffer = await file.arrayBuffer();
-
-  const { error: uploadError } = await supabase.storage
-    .from("voice-notes")
-    .upload(path, arrayBuffer, { contentType: file.type || "audio/webm" });
-
-  if (uploadError) {
-    return { error: uploadError.message };
   }
 
   const { data: publicUrlData } = supabase.storage.from("voice-notes").getPublicUrl(path);
@@ -354,9 +346,9 @@ export async function sendVoiceMessage(formData) {
     .select("user_id")
     .eq("conversation_id", conversationId);
 
-  for (const p of participantRows || []) {
-    if (p.user_id !== user.id) await notifyNewMessage(p.user_id);
-  }
+  await Promise.all(
+    (participantRows || []).filter((p) => p.user_id !== user.id).map((p) => notifyNewMessage(p.user_id))
+  );
 
   return { success: true };
 }

@@ -2,8 +2,9 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { updateArtisanProfile, addArtisanPhoto, deleteArtisanPhoto, uploadAvatar, updateClientProfile } from "./actions";
-import { CI_CITIES, CONSTRUCTION_SERVICES } from "@/lib/constants";
+import { CI_CITIES, CONSTRUCTION_SERVICES, MAX_REALISATION_PHOTOS } from "@/lib/constants";
 import FileInputButton from "@/components/FileInputButton";
+import DirectUploadForm from "@/components/DirectUploadForm";
 import TradeAndServices from "@/components/TradeAndServices";
 import CitySelect from "@/components/CitySelect";
 import CountryAndCitySelect from "@/components/CountryAndCitySelect";
@@ -43,9 +44,15 @@ export default async function ProfileEditPage({ searchParams }) {
               {profile?.full_name?.slice(0, 2).toUpperCase()}
             </div>
           )}
-          <form action={uploadAvatar} className="flex items-center gap-2">
+          <DirectUploadForm
+            finalizeAction={uploadAvatar}
+            fileFieldName="avatar"
+            bucket="avatars"
+            buildPath={(file) => `${user.id}/avatar.${file.name.split(".").pop() || "jpg"}`}
+            showSubmitButton={false}
+          >
             <FileInputButton name="avatar" accept="image/*" required label="Choisir une photo" autoSubmit compress />
-          </form>
+          </DirectUploadForm>
         </div>
 
         <form action={updateClientProfile} className="mt-6 flex flex-col gap-4">
@@ -174,9 +181,15 @@ export default async function ProfileEditPage({ searchParams }) {
               {profile?.full_name?.slice(0, 2).toUpperCase()}
             </div>
           )}
-          <form action={uploadAvatar} className="flex items-center gap-2">
+          <DirectUploadForm
+            finalizeAction={uploadAvatar}
+            fileFieldName="avatar"
+            bucket="avatars"
+            buildPath={(file) => `${user.id}/avatar.${file.name.split(".").pop() || "jpg"}`}
+            showSubmitButton={false}
+          >
             <FileInputButton name="avatar" accept="image/*" required label="Choisir une photo" autoSubmit compress />
-          </form>
+          </DirectUploadForm>
         </div>
       </section>
 
@@ -291,17 +304,24 @@ export default async function ProfileEditPage({ searchParams }) {
         )}
 
         {(photos?.length || 0) < 5 && (
-          <form action={addArtisanPhoto} className="mt-4 flex flex-col gap-2 sm:flex-row">
+          <DirectUploadForm
+            finalizeAction={addArtisanPhoto}
+            fileFieldName="photo"
+            bucket="artisan-photos"
+            multiple
+            maxFiles={MAX_REALISATION_PHOTOS - (photos?.length || 0)}
+            buildPath={(file) => `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${file.name.split(".").pop() || "jpg"}`}
+            className="mt-4 flex flex-col gap-2 sm:flex-row"
+            submitLabel="Ajouter"
+            submitClassName="shrink-0 rounded-lg bg-forest px-4 py-2 text-sm font-semibold text-white hover:bg-forest-dark"
+          >
             <FileInputButton name="photo" accept="image/*,video/*" multiple required label="Choisir des photos ou vidéos" className="flex-1" compress />
             <input
               name="caption"
               placeholder="Légende (optionnel, appliquée à toutes)"
               className="flex-1 rounded-lg border border-gray-300 p-2 text-sm"
             />
-            <button type="submit" className="shrink-0 rounded-lg bg-forest px-4 py-2 text-sm font-semibold text-white hover:bg-forest-dark">
-              Ajouter
-            </button>
-          </form>
+          </DirectUploadForm>
         )}
       </section>
     </div>

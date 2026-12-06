@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
+import { unstable_after as after } from "next/server";
 import { logTimelineEvent } from "@/lib/projectTimeline";
 import { reviewDeliverableDocument } from "@/lib/documentReview";
 import { sendPush } from "@/lib/notifications";
@@ -369,14 +370,26 @@ export async function uploadDeliverable(formData) {
   const deliverableId = formData.get("deliverableId");
   const milestoneId = formData.get("milestoneId");
   const projectId = formData.get("projectId");
-  const files = formData.getAll("document").filter((f) => f && typeof f !== "string" && f.size > 0);
+
+  // Les fichiers sont déjà dans le bucket "project-deliverables", envoyés
+  // directement du navigateur (DirectUploadForm) : un seul trajet, pas de
+  // double passage par le serveur — c'était déjà lent pour la pièce
+  // d'identité, ça l'était tout autant ici pour un plan ou une photo de
+  // chantier (souvent plusieurs Mo).
+  let uploads = [];
+  try {
+    uploads = JSON.parse(formData.get("documentUrls") || "[]");
+  } catch {
+    uploads = [];
+  }
+  uploads = uploads.filter((u) => u && u.path);
 
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/auth/login");
 
-  if (files.length === 0) {
+  if (uploads.length === 0) {
     redirect(`/projects/${projectId}?error=Aucun+fichier+sélectionné`);
   }
 
@@ -402,84 +415,107 @@ export async function uploadDeliverable(formData) {
   const documentLabel = deliverableBefore?.label || "livrable";
   const milestoneTitle = milestoneBefore?.title || "";
 
-  let approvedCount = 0;
-  let pendingCount = 0;
+  // La vérification automatique (appel à Claude pour regarder le document)
+  // prend plusieurs secondes — on ne fait plus attendre l'artisan pour ça.
+  // Chaque fichier est d'abord enregistré avec le même statut que celui
+  // déjà utilisé pour "en cours de vérification" dans l'interface
+  // (ProjectJourney.jsx affiche "en cours de vérification" sur
+  // review_status = needs_manual_review), puis la vraie vérification tourne
+  // en arrière-plan juste après la redirection (unstable_after) et met la
+  // ligne à jour quand elle a fini.
+  const insertedRows = await Promise.all(
+    uploads.map(async (u) => {
+      const { data: inserted } = await supabase
+        .from("deliverable_files")
+        .insert({
+          deliverable_id: deliverableId,
+          document_url: u.path,
+          review_status: "needs_manual_review",
+          review_note: "Vérification automatique en cours...",
+          reviewed_at: null,
+          reviewed_by: null,
+        })
+        .select("id")
+        .single();
+      return { id: inserted?.id, path: u.path, type: u.type };
+    })
+  );
 
-  for (const file of files) {
-    const ext = file.name.split(".").pop() || "pdf";
-    const path = `${projectId}/${user.id}/${deliverableId}-${crypto.randomUUID()}.${ext}`;
-    const arrayBuffer = await file.arrayBuffer();
+  after(async () => {
+    const bgSupabase = createClient();
+    let pendingCount = 0;
 
-    const { error: uploadError } = await supabase.storage
-      .from("project-deliverables")
-      .upload(path, arrayBuffer, { contentType: file.type, upsert: true });
-
-    if (uploadError) {
-      redirect(`/projects/${projectId}?error=${encodeURIComponent(uploadError.message)}`);
-    }
-
-    const review = await reviewDeliverableDocument({
-      fileBuffer: arrayBuffer,
-      contentType: file.type,
-      fileName: file.name,
-      trade,
-      documentLabel,
-    });
-
-    const approved = review.status === "approved";
-
-    // L'upload ne valide plus l'étape automatiquement : il rend seulement
-    // le fichier visible au client (s'il est approuvé) pour qu'il puisse
-    // payer. L'étape n'est marquée "terminée" qu'au clic explicite de
-    // l'artisan sur "Valider l'étape", une fois tous les livrables déposés
-    // ET le virement confirmé (cf. toggleMilestone / releasePayment).
-    await supabase.from("deliverable_files").insert({
-      deliverable_id: deliverableId,
-      document_url: path,
-      review_status: review.status,
-      review_note: review.note,
-      reviewed_at: new Date().toISOString(),
-      reviewed_by: null, // null = vérification automatique
-    });
-
-    if (approved) {
-      approvedCount += 1;
-      await logTimelineEvent(supabase, {
-        projectId,
-        eventType: "document_added",
-        title: `Document livré : ${documentLabel} (${milestoneTitle})`,
-        mediaUrl: path,
-        actorId: user.id,
-      });
-    } else {
-      pendingCount += 1;
-      await logTimelineEvent(supabase, {
-        projectId,
-        eventType: "document_pending_review",
-        title: `Document déposé, en attente de vérification : ${documentLabel} (${milestoneTitle})`,
-        description: review.note,
-        mediaUrl: path,
-        actorId: user.id,
-      });
-    }
-  }
-
-  if (pendingCount > 0) {
-    // Notifie les admins (pas le client) : le(s) document(s) ne sont pas
-    // encore visibles pour lui, inutile de l'avertir avant que ce soit
-    // tranché.
-    const { data: admins } = await supabase.from("profiles").select("id").eq("is_admin", true);
     await Promise.all(
-      (admins || []).map((a) =>
-        sendPush(
-          a.id,
-          "Document à vérifier",
-          `${documentLabel} (${milestoneTitle}) : vérification automatique incertaine, à vérifier manuellement.`,
-          "/admin/documents"
-        )
-      )
+      insertedRows
+        .filter((row) => row.id)
+        .map(async (row) => {
+          const { data: fileBlob } = await bgSupabase.storage.from("project-deliverables").download(row.path);
+          if (!fileBlob) return;
+          const fileBuffer = Buffer.from(await fileBlob.arrayBuffer());
+
+          const review = await reviewDeliverableDocument({
+            fileBuffer,
+            contentType: row.type,
+            fileName: row.path,
+            trade,
+            documentLabel,
+          });
+
+          const approved = review.status === "approved";
+
+          await bgSupabase
+            .from("deliverable_files")
+            .update({
+              review_status: review.status,
+              review_note: review.note,
+              reviewed_at: new Date().toISOString(),
+            })
+            .eq("id", row.id);
+
+          // L'upload ne valide pas l'étape automatiquement : il rend
+          // seulement le fichier visible au client (s'il est approuvé) pour
+          // qu'il puisse payer. L'étape n'est marquée "terminée" qu'au clic
+          // explicite de l'artisan sur "Valider l'étape" (cf. toggleMilestone
+          // / releasePayment).
+          if (approved) {
+            await logTimelineEvent(bgSupabase, {
+              projectId,
+              eventType: "document_added",
+              title: `Document livré : ${documentLabel} (${milestoneTitle})`,
+              mediaUrl: row.path,
+              actorId: user.id,
+            });
+          } else {
+            pendingCount += 1;
+            await logTimelineEvent(bgSupabase, {
+              projectId,
+              eventType: "document_pending_review",
+              title: `Document déposé, en attente de vérification : ${documentLabel} (${milestoneTitle})`,
+              description: review.note,
+              mediaUrl: row.path,
+              actorId: user.id,
+            });
+          }
+        })
     );
-  }
+
+    if (pendingCount > 0) {
+      // Notifie les admins (pas le client) : le(s) document(s) ne sont pas
+      // encore visibles pour lui, inutile de l'avertir avant que ce soit
+      // tranché.
+      const { data: admins } = await bgSupabase.from("profiles").select("id").eq("is_admin", true);
+      await Promise.all(
+        (admins || []).map((a) =>
+          sendPush(
+            a.id,
+            "Document à vérifier",
+            `${documentLabel} (${milestoneTitle}) : vérification automatique incertaine, à vérifier manuellement.`,
+            "/admin/documents"
+          )
+        )
+      );
+    }
+  });
 
   redirect(`/projects/${projectId}`);
 }

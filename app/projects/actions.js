@@ -322,6 +322,7 @@ export async function submitMilestoneSchedule(formData) {
       amount: totalAmount,
       status: "pending_client_review",
       milestone_feedback_note: null,
+      milestone_feedback_requested_at: null,
       ...(artisanForRule?.trade === "Architecture"
         ? { architect_site_supervision: siteSupervision, architect_site_manager_id: architectSiteManagerId }
         : {}),
@@ -535,7 +536,15 @@ export async function requestMilestoneChanges(formData) {
 
   await supabase
     .from("projects")
-    .update({ status: "pending_schedule", milestone_feedback_note: note.trim() })
+    .update({
+      status: "pending_schedule",
+      milestone_feedback_note: note.trim(),
+      // Permet au filet de sécurité (bot_watchdog_tick, cf. migration du
+      // 2026-12-06) de détecter qu'une demande de modification est restée
+      // sans réponse trop longtemps, même si le déclencheur immédiat
+      // n'avait pas pu s'exécuter pour une raison ou une autre.
+      milestone_feedback_requested_at: new Date().toISOString(),
+    })
     .eq("id", projectId);
 
   await logTimelineEvent(supabase, {
@@ -789,7 +798,7 @@ export async function submitParticipantMilestoneSchedule(formData) {
 
   await supabase
     .from("project_participants")
-    .update({ amount: totalAmount, status: "pending_client_review", milestone_feedback_note: null })
+    .update({ amount: totalAmount, status: "pending_client_review", milestone_feedback_note: null, milestone_feedback_requested_at: null })
     .eq("id", participantId);
 
   await logTimelineEvent(supabase, {
@@ -910,7 +919,11 @@ export async function requestParticipantMilestoneChanges(formData) {
 
   await supabase
     .from("project_participants")
-    .update({ status: "pending_schedule", milestone_feedback_note: note.trim() })
+    .update({
+      status: "pending_schedule",
+      milestone_feedback_note: note.trim(),
+      milestone_feedback_requested_at: new Date().toISOString(),
+    })
     .eq("id", participantId);
 
   await logTimelineEvent(supabase, {

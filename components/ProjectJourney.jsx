@@ -7,6 +7,7 @@ import { markAppointmentCompleted } from "@/app/appointments/actions";
 import { requestAddition, reviewAdditionRequest } from "@/app/projects/activityActions";
 import FileInputButton from "@/components/FileInputButton";
 import SubmitButton from "@/components/SubmitButton";
+import DirectUploadForm from "@/components/DirectUploadForm";
 import { MANDATORY_CALL_TRADES } from "@/lib/constants";
 
 function formatDate(d) {
@@ -580,7 +581,17 @@ export default function ProjectJourney({
                           )}
                           {files.length === 0 && !isArtisan && <span className="text-gray-400">pas encore envoyé</span>}
                           {isArtisan && (
-                            <form action={uploadDeliverable} className="flex items-center gap-1.5">
+                            <DirectUploadForm
+                              finalizeAction={uploadDeliverable}
+                              fileFieldName="document"
+                              bucket="project-deliverables"
+                              multiple
+                              buildPath={(file, i, authUserId) =>
+                                `${projectId}/${authUserId || artisanId}/${d.id}-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 8)}.${file.name.split(".").pop() || "pdf"}`
+                              }
+                              className="flex items-center gap-1.5"
+                              showSubmitButton={false}
+                            >
                               <input type="hidden" name="deliverableId" value={d.id} />
                               <input type="hidden" name="milestoneId" value={m.id} />
                               <input type="hidden" name="projectId" value={projectId} />
@@ -592,7 +603,7 @@ export default function ProjectJourney({
                                 label={files.length > 0 ? "Ajouter un fichier" : "Envoyer"}
                                 autoSubmit
                               />
-                            </form>
+                            </DirectUploadForm>
                           )}
                         </div>
                       );
