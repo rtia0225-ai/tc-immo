@@ -192,7 +192,11 @@ export default function ChefDeChantierFeeSimulator() {
               Pour le chef de chantier et son équipe ({result.teamSize} ouvriers qualifiés + {result.teamSize}{" "}
               manœuvres), sur {result.monthsLow} à {result.monthsHigh} mois de gros œuvre.
             </p>
-            <p className="mt-2 text-[11px] text-gray-400">Matériaux non compris. Estimation indicative.</p>
+            <p className="mt-2 text-[11px] text-gray-400">
+              Ce montant couvre le chef de chantier et son équipe pour le gros œuvre, pas le matériel. Les autres
+              métiers qui interviennent ensuite (menuisier, carreleur...) ne sont pas inclus non plus : il faut
+              prévoir ces coûts en plus. Estimation indicative.
+            </p>
           </div>
         </div>
       )}
