@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { STEPS, FIRST_STEP, buildRoadmap } from "@/lib/constructionRoadmap";
+import { STEPS, FIRST_STEP, buildRoadmap, PROFESSIONAL_LABEL } from "@/lib/constructionRoadmap";
 
 // Formulaire de demande du rapport détaillé par e-mail, affiché sous la
 // feuille de route (étape "result"). Volontaire : la personne n'est
@@ -242,11 +242,13 @@ export default function ConstructionWizard() {
                         défaut (moins dense à lire) ; sur ordinateur, toujours
                         affiché comme avant. */}
                     <details className="mt-2 sm:hidden">
-                      <summary className="cursor-pointer text-xs font-semibold text-white/80">Qui fait quoi</summary>
+                      <summary className="cursor-pointer text-xs font-semibold text-white/80">Qui intervient à cette étape</summary>
                       <div className="mt-1.5">
                         {pros.map((p) => (
-                          <p key={p.trade} className="mt-1 text-xs text-white/70">
-                            <strong className="text-white">{p.trade}</strong> : {p.note}
+                          <p key={p.trade} className="mt-1.5 text-xs text-white/70">
+                            <strong className="text-white">Que fait {PROFESSIONAL_LABEL[p.trade] || p.trade} ?</strong>
+                            <br />
+                            {p.note}
                           </p>
                         ))}
                       </div>
@@ -254,7 +256,9 @@ export default function ConstructionWizard() {
                     <div className="hidden sm:block">
                       {pros.map((p) => (
                         <p key={p.trade} className="mt-2 text-xs text-white/70">
-                          <strong className="text-white">{p.trade}</strong> : {p.note}
+                          <strong className="text-white">Que fait {PROFESSIONAL_LABEL[p.trade] || p.trade} ?</strong>
+                          <br />
+                          {p.note}
                         </p>
                       ))}
                     </div>
