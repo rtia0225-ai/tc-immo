@@ -2,7 +2,7 @@ import { createProject } from "../actions";
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { uploadIdDocument } from "@/lib/idDocumentActions";
-import { ID_DOCUMENT_TYPES } from "@/lib/constants";
+import { ID_DOCUMENT_TYPES, SENSITIVE_PROFILE_DATA_DISABLED } from "@/lib/constants";
 import FileInputButton from "@/components/FileInputButton";
 import GpsCaptureButton from "@/components/GpsCaptureButton";
 import SubmitButton from "@/components/SubmitButton";
@@ -22,7 +22,7 @@ export default async function NewProjectPage({ searchParams }) {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("id_document_url, role, is_admin")
+    .select("id_document_url, role, is_admin, is_tester")
     .eq("id", user.id)
     .single();
 
@@ -41,6 +41,22 @@ export default async function NewProjectPage({ searchParams }) {
   // Pièce d'identité obligatoire avant de démarrer un projet, pas avant,
   // le client reste libre de naviguer/discuter sans la fournir.
   if (!profile?.id_document_url && !profile?.is_admin) {
+    // Tant que l'envoi de documents reste gelé (procédures de vérification
+    // de Rose en cours), inutile d'afficher un formulaire qui mènera de
+    // toute façon à une erreur : on prévient simplement que l'étape arrive
+    // bientôt — sauf pour un compte client "testeur", qui doit pouvoir
+    // dérouler tout le parcours normalement (cf. demande du 2026-12-06).
+    if (SENSITIVE_PROFILE_DATA_DISABLED && !profile?.is_tester) {
+      return (
+        <div className="mx-auto max-w-md px-4 py-12">
+          <h1 className="font-heading text-2xl font-bold">Bientôt disponible</h1>
+          <p className="mt-3 text-sm text-gray-600">
+            Le démarrage de projet sera bientôt disponible. Nous reviendrons vers vous dès que cette étape sera ouverte.
+          </p>
+        </div>
+      );
+    }
+
     return (
       <div className="mx-auto max-w-md px-4 py-12">
         <h1 className="font-heading text-2xl font-bold">Vérification d'identité requise</h1>
