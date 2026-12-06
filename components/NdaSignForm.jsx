@@ -126,8 +126,7 @@ export default function NdaSignForm({ userId, defaultFullName, defaultEmail, ret
         className="mt-1 w-full rounded-lg border border-gray-300 p-2 text-sm"
       />
 
-      <label className="mt-3 block text-sm font-medium">E-mail (facultatif)</label>
-      <p className="mt-0.5 text-xs text-gray-400">Pour recevoir une copie de cet accord signé.</p>
+      <label className="mt-3 block text-sm font-medium">E-mail</label>
       <input
         name="email"
         type="email"
