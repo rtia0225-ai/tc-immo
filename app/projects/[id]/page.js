@@ -841,7 +841,7 @@ export default async function ProjectPage({ params, searchParams }) {
                             href={`/projects/${project.id}/milestones/${m.id}/payer`}
                             className="rounded-md bg-forest px-3 py-1.5 text-xs font-bold text-white hover:bg-forest-dark"
                           >
-                            Effectuer le paiement
+                            Effectuer le virement pour valider l'étape
                           </Link>
                         )}
                         {m.declared_by_id === user.id && !m.paid_at && (
@@ -919,7 +919,7 @@ export default async function ProjectPage({ params, searchParams }) {
                           href={`/projects/${project.id}/milestones/${m.id}/payer`}
                           className="shrink-0 rounded-md bg-forest px-3 py-1.5 text-xs font-bold text-white hover:bg-forest-dark"
                         >
-                          Effectuer le paiement
+                          Effectuer le virement pour valider l'étape
                         </Link>
                       )}
                     </li>

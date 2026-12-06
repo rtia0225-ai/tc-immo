@@ -31,6 +31,27 @@ export default async function ProjectDocumentsPage({ params }) {
   const { data: project } = await supabase.from("projects").select("id, title").eq("id", projectId).single();
   if (!project) return <p className="px-4 py-12">Projet introuvable.</p>;
 
+  // Le contrat signé doit apparaître ici comme n'importe quel autre
+  // document — y compris quand c'est la SEULE chose à voir (aucun
+  // livrable encore envoyé). Cf. demande de Rose du 2026-12-06 : "quand
+  // je vais dans mes documents [...] il faudrait qu'il voit au moins le
+  // contrat". Visible côté client une fois qu'il l'a lui-même signé.
+  const { data: contracts } = await supabase
+    .from("contracts")
+    .select("id, artisan_id, client_signed_at, artisan_signed_at, created_at, artisan:artisan_id ( trade, profiles ( full_name ) )")
+    .eq("project_id", projectId);
+
+  const contractDocs = (contracts || [])
+    .filter((c) => isAdmin || isArtisan || !!c.client_signed_at)
+    .map((c) => ({
+      id: `contract-${c.id}`,
+      label: `Contrat : ${c.artisan?.trade || "prestataire"}`,
+      who: !isArtisan && !isAdmin ? firstNameOnly(c.artisan?.profiles?.full_name) : c.artisan?.profiles?.full_name,
+      date: c.artisan_signed_at || c.client_signed_at || c.created_at,
+      url: `/projects/${projectId}/contract/${c.artisan_id}`,
+      internal: true,
+    }));
+
   const { data: milestones } = await supabase
     .from("project_milestones")
     .select(
@@ -86,7 +107,7 @@ export default async function ProjectDocumentsPage({ params }) {
     )
   );
 
-  const allDocs = [...milestoneDocs.filter(Boolean), ...reportDocs]
+  const allDocs = [...contractDocs, ...milestoneDocs.filter(Boolean), ...reportDocs]
     .filter((d) => d.url)
     .sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
 
@@ -106,8 +127,7 @@ export default async function ProjectDocumentsPage({ params }) {
             <a
               key={d.id}
               href={d.url}
-              target="_blank"
-              rel="noreferrer"
+              {...(!d.internal ? { target: "_blank", rel: "noreferrer" } : {})}
               className="flex items-center justify-between rounded-lg bg-white p-3 text-sm shadow-card hover:shadow-md"
             >
               <div>

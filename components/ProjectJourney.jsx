@@ -646,7 +646,7 @@ export default function ProjectJourney({
                     href={`/projects/${projectId}/milestones/${m.id}/payer`}
                     className="mt-1 inline-block w-fit rounded-lg bg-forest px-3 py-1.5 text-xs font-bold text-white hover:bg-forest-dark"
                   >
-                    💳 Effectuer le virement
+                    💳 Effectuer le virement pour valider l'étape
                   </Link>
                 )}
 

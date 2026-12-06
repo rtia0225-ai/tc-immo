@@ -93,7 +93,7 @@ export default function ProjectTimeline({
                     href={`/projects/${projectId}/milestones/${m.id}/payer`}
                     className="mt-1.5 inline-block rounded-md bg-forest px-2.5 py-1 text-[11px] font-bold text-white"
                   >
-                    Effectuer le paiement
+                    Effectuer le virement pour valider l'étape
                   </a>
                 )}
               </div>
