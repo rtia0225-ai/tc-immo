@@ -115,6 +115,25 @@ export async function createProject(formData) {
   const terrainArea = formData.get("terrainArea");
   const terrainNotes = formData.get("terrainNotes");
 
+  // Les données du terrain ne sont pas facultatives (cf. demande de Rose
+  // du 2026-12-06) : un client ne peut pas démarrer de projet sans les
+  // avoir toutes renseignées. Le "required" côté formulaire ne suffit
+  // pas à lui seul (un appel direct à l'action le contournerait), donc on
+  // revérifie ici.
+  if (
+    !terrainLocation?.trim() ||
+    !terrainDocumentType?.trim() ||
+    !terrainReferenceNumber?.trim() ||
+    !terrainArea?.trim() ||
+    !terrainNotes?.trim()
+  ) {
+    redirect(
+      `/projects/new?artisan=${artisanId}&error=${encodeURIComponent(
+        "Les informations sur le terrain sont obligatoires : merci de toutes les renseigner avant de démarrer le projet."
+      )}`
+    );
+  }
+
   // Garde-fou anti-doublon : un double clic ou un renvoi réseau du même
   // formulaire ne doit pas créer une deuxième demande identique. Si une
   // demande avec le même client, le même artisan et le même titre vient
