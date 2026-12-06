@@ -11,7 +11,7 @@ import {
   MIN_INSTALLMENTS_OTHER_TRADES,
   DEFAULT_MILESTONES_BY_TRADE,
 } from "@/lib/constants";
-import { firstNameOnly } from "@/lib/displayName";
+import { firstNameOnly, tradeLabel } from "@/lib/displayName";
 
 // Crédits photo discrets pour quelques profils de démonstration dont la
 // photo vient d'une banque d'images gratuite (licence Freepik).
@@ -81,15 +81,22 @@ export default async function ArtisanProfilePage({ params }) {
       `id, trade, bio, years_experience, is_verified, pricing_info,
        services, projects_completed, mobility_scope, mobility_cities,
        is_suspended, recruited_by_technician_id,
-       profiles ( full_name, city, avatar_url, approval_status ),
+       profiles ( full_name, city, avatar_url, approval_status, is_test_bot ),
        technician:recruited_by_technician_id ( id, profiles ( full_name ) )`
     )
     .eq("id", id)
     .single();
 
   // Un profil suspendu ou pas encore approuvé reste consultable
-  // uniquement par l'artisan lui-même, pas par le public.
-  if ((artisan?.is_suspended || artisan?.profiles?.approval_status !== "approved") && !isOwnProfile) {
+  // uniquement par l'artisan lui-même, pas par le public. Un profil de
+  // test (professionnel bot) reste lui aussi invisible pour un vrai
+  // client, même en collant directement le lien (cf. demande de Rose du
+  // 2026-12-06 — même règle que la liste /artisans).
+  const viewerCanSeeTestBot = viewerIsTester || viewerIsAdmin || isOwnProfile;
+  if (
+    ((artisan?.is_suspended || artisan?.profiles?.approval_status !== "approved") && !isOwnProfile) ||
+    (artisan?.profiles?.is_test_bot && !viewerCanSeeTestBot)
+  ) {
     return (
       <div className="mx-auto max-w-md px-4 py-16 text-center">
         <p className="text-gray-500">Ce profil n'est pas disponible pour le moment.</p>
@@ -181,7 +188,7 @@ export default async function ArtisanProfilePage({ params }) {
         )}
         <div>
           <h1 className="font-heading text-2xl font-bold">{firstName}</h1>
-          <p className="mt-0.5 text-sm text-forest-light">{artisan.trade}</p>
+          <p className="mt-0.5 text-sm text-forest-light">{tradeLabel(artisan.trade, artisan.profiles?.is_test_bot)}</p>
 
           <div className="mt-2 flex items-center justify-center gap-1 sm:justify-start">
             {[1, 2, 3, 4, 5].map((n) => (
