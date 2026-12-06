@@ -9,7 +9,7 @@ import { signNda } from "@/app/projects/actions";
 // possibilité qu'il puisse signer, en plus de mettre son nom". Le dessin
 // part directement du navigateur vers le stockage (même principe que les
 // autres envois directs du site), le serveur ne reçoit que son chemin.
-export default function NdaSignForm({ userId, defaultFullName, returnTo }) {
+export default function NdaSignForm({ userId, defaultFullName, defaultEmail, returnTo }) {
   const canvasRef = useRef(null);
   const drawingRef = useRef(false);
   const hasDrawnRef = useRef(false);
@@ -72,6 +72,7 @@ export default function NdaSignForm({ userId, defaultFullName, returnTo }) {
 
     const form = e.target;
     const fullName = form.fullName?.value?.trim();
+    const email = form.email?.value?.trim();
     if (!fullName) {
       setError("Merci d'indiquer votre nom complet.");
       return;
@@ -97,6 +98,7 @@ export default function NdaSignForm({ userId, defaultFullName, returnTo }) {
       const fd = new FormData();
       fd.set("fullName", fullName);
       fd.set("signatureUrl", path);
+      if (email) fd.set("email", email);
       fd.set("returnTo", returnTo);
       await signNda(fd);
     } catch (err) {
@@ -121,6 +123,16 @@ export default function NdaSignForm({ userId, defaultFullName, returnTo }) {
         required
         defaultValue={defaultFullName || ""}
         placeholder="Votre nom et prénom"
+        className="mt-1 w-full rounded-lg border border-gray-300 p-2 text-sm"
+      />
+
+      <label className="mt-3 block text-sm font-medium">E-mail (facultatif)</label>
+      <p className="mt-0.5 text-xs text-gray-400">Pour recevoir une copie de cet accord signé.</p>
+      <input
+        name="email"
+        type="email"
+        defaultValue={defaultEmail || ""}
+        placeholder="votre@email.com"
         className="mt-1 w-full rounded-lg border border-gray-300 p-2 text-sm"
       />
 

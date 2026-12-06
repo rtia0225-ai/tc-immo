@@ -2,6 +2,13 @@
 
 import { redirect } from "next/navigation";
 
+// Plusieurs noms de variable acceptés : la clé Resend sur Vercel a été
+// recréée à un moment sous un autre nom (RESEND_NEW_API_KEY) sans que
+// l'ancien (RESEND_API_KEY) ne soit retiré — on prend la première qui
+// existe plutôt que de supposer laquelle est la bonne (cf. lib/email.js).
+const RESEND_API_KEY =
+  process.env.RESEND_API_KEY || process.env.RESEND_NEW_API_KEY || process.env.RESEND;
+
 export async function sendContactMessage(formData) {
   const firstName = formData.get("firstName");
   const lastName = formData.get("lastName");
@@ -16,7 +23,7 @@ export async function sendContactMessage(formData) {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+        Authorization: `Bearer ${RESEND_API_KEY}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({

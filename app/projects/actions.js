@@ -7,6 +7,14 @@ import { logClientActivity } from "@/lib/activityLog";
 import { logTimelineEvent } from "@/lib/projectTimeline";
 import { sendPush } from "@/lib/notifications";
 import { firstNameOnly } from "@/lib/displayName";
+import { sendEmail } from "@/lib/email";
+import { ndaPlainText } from "@/lib/legalDocuments";
+import { unstable_after as after } from "next/server";
+
+// E-mail de Rose : reçoit systématiquement une copie de chaque NDA
+// signé par un testeur, en plus de la copie facultative envoyée au
+// signataire lui-même (cf. demande du 2026-12-06).
+const NDA_ADMIN_EMAIL = "rtia0225@gmail.com";
 
 // Vérifie que l'échéancier respecte la règle du métier : une seule
 // échéance (100%) pour le Topographe ; pas de minimum imposé pour
@@ -98,6 +106,7 @@ export async function signNda(formData) {
 
   const fullName = formData.get("fullName")?.trim();
   const signatureUrl = formData.get("signatureUrl")?.trim();
+  const copyEmail = formData.get("email")?.trim() || null;
   const returnTo = formData.get("returnTo") || "/projects";
 
   if (!fullName) {
@@ -112,7 +121,7 @@ export async function signNda(formData) {
   const { error } = await supabase.from("nda_signatures").insert({
     user_id: user.id,
     full_name: fullName,
-    email: user.email || null,
+    email: copyEmail || user.email || null,
     phone: profile?.phone || null,
     signature_image_url: signatureUrl,
   });
@@ -120,6 +129,26 @@ export async function signNda(formData) {
   if (error) {
     redirect(`${returnTo}&error=${encodeURIComponent("La signature n'a pas pu être enregistrée, merci de réessayer.")}`);
   }
+
+  // L'envoi de la copie par e-mail ne doit jamais ralentir la redirection
+  // vers la suite du parcours (cf. demande de rapidité générale de Rose,
+  // 2026-12-06) : on l'envoie après coup.
+  const signedAt = new Date().toISOString();
+  const ndaText = ndaPlainText(fullName, copyEmail || user.email || "", signedAt);
+  after(async () => {
+    if (copyEmail) {
+      await sendEmail({
+        to: copyEmail,
+        subject: "Votre copie de l'accord de confidentialité — TCHolding-Immo",
+        text: ndaText,
+      });
+    }
+    await sendEmail({
+      to: NDA_ADMIN_EMAIL,
+      subject: `NDA signé par ${fullName}`,
+      text: `${ndaText}\n\n(Compte lié : ${user.email || user.id})`,
+    });
+  });
 
   redirect(returnTo);
 }
