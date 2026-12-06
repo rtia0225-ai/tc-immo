@@ -48,6 +48,7 @@ export async function sendMessage(formData) {
   const content = formData.get("content")?.trim() || null;
   const documentUrl = formData.get("documentUrl") || null;
   const documentType = formData.get("documentType") || null;
+  const documentBucket = formData.get("documentBucket") || "project-deliverables";
 
   const {
     data: { user },
@@ -128,6 +129,7 @@ export async function sendMessage(formData) {
     content,
     document_url: documentUrl,
     document_type: documentType,
+    document_bucket: documentUrl ? documentBucket : null,
   });
 
   // Notifie tous les autres participants (plus seulement "l'autre partie" :

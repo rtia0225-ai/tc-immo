@@ -103,14 +103,18 @@ export default async function ConversationPage({ params, searchParams }) {
 
   const { data: messages } = await supabase
     .from("messages")
-    .select("id, content, audio_url, document_url, document_type, video_link, video_scheduled_at, sender_id, created_at, sender:sender_id ( full_name )")
+    .select(
+      "id, content, audio_url, document_url, document_type, document_bucket, video_link, video_scheduled_at, sender_id, created_at, sender:sender_id ( full_name )"
+    )
     .eq("conversation_id", id)
     .order("created_at", { ascending: true });
 
   const messagesWithDocs = await Promise.all(
     (messages || []).map(async (m) => {
       if (!m.document_url) return m;
-      const { data } = await supabase.storage.from("project-deliverables").createSignedUrl(m.document_url, 3600);
+      const { data } = await supabase.storage
+        .from(m.document_bucket || "project-deliverables")
+        .createSignedUrl(m.document_url, 3600);
       return { ...m, documentSignedUrl: data?.signedUrl || null };
     })
   );

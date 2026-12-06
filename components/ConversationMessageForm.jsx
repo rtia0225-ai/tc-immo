@@ -6,9 +6,11 @@ import { createClient } from "@/lib/supabase/client";
 
 // Même principe que pour les rapports d'avancement : le document part
 // directement du navigateur vers le stockage (pas de limite de 1 Mo du
-// Server Action), et seul son chemin est transmis ensuite. Le trombone ne
-// s'affiche que dans une discussion liée à un projet (c'est là que le
-// document a un endroit où être rangé).
+// Server Action), et seul son chemin est transmis ensuite. Le trombone
+// s'affiche dans toutes les discussions, y compris celles qui ne sont pas
+// encore liées à un projet (ex : un client qui doit envoyer sa pièce
+// d'identité à un professionnel avant même la création d'un projet) : le
+// document est alors rangé par discussion plutôt que par projet.
 export default function ConversationMessageForm({ conversationId, projectId, currentUserId }) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
@@ -27,12 +29,18 @@ export default function ConversationMessageForm({ conversationId, projectId, cur
     try {
       let documentUrl = null;
       let documentType = null;
-      if (file && file.size > 0 && projectId) {
+      let documentBucket = null;
+      if (file && file.size > 0) {
         const supabase = createClient();
         const ext = file.name.split(".").pop() || "bin";
-        const path = `${projectId}/${currentUserId}/messages/${crypto.randomUUID()}.${ext}`;
+        // Rangé par projet quand la discussion en a un (comme avant), sinon
+        // par discussion — les deux cas ont leurs propres règles d'accès
+        // côté stockage.
+        documentBucket = projectId ? "project-deliverables" : "conversation-attachments";
+        const folderId = projectId || conversationId;
+        const path = `${folderId}/${currentUserId}/messages/${crypto.randomUUID()}.${ext}`;
         const { error: uploadError } = await supabase.storage
-          .from("project-deliverables")
+          .from(documentBucket)
           .upload(path, file, { contentType: file.type, upsert: false });
         if (uploadError) throw new Error(`Le document n'a pas pu être envoyé : ${uploadError.message}`);
         documentUrl = path;
@@ -45,6 +53,7 @@ export default function ConversationMessageForm({ conversationId, projectId, cur
       if (documentUrl) {
         fd.set("documentUrl", documentUrl);
         fd.set("documentType", documentType || "");
+        fd.set("documentBucket", documentBucket);
       }
       await sendMessage(fd);
       formRef.current?.reset();
@@ -58,15 +67,13 @@ export default function ConversationMessageForm({ conversationId, projectId, cur
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-1">
       <form ref={formRef} onSubmit={handleSubmit} className="flex items-center gap-2">
-        {projectId && (
-          <label
-            className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-gray-100 text-sm hover:bg-gray-200"
-            title="Joindre un document"
-          >
-            📎
-            <input type="file" name="document" className="hidden" />
-          </label>
-        )}
+        <label
+          className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-gray-100 text-sm hover:bg-gray-200"
+          title="Joindre un document"
+        >
+          📎
+          <input type="file" name="document" className="hidden" />
+        </label>
         <input
           id="conversation-message-input"
           name="content"
