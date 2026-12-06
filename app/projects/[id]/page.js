@@ -9,7 +9,7 @@ import {
   requestParticipantMilestoneChanges,
 } from "../actions";
 import { addExternalProvider, removeExternalProvider } from "../milestones-actions";
-import { DEFAULT_MILESTONES_BY_TRADE, SINGLE_INSTALLMENT_TRADES, FINAL_DOCUMENT_TRADES, CONSTRUCTION_SERVICES } from "@/lib/constants";
+import { DEFAULT_MILESTONES_BY_TRADE, SINGLE_INSTALLMENT_TRADES, FINAL_DOCUMENT_TRADES, CONSTRUCTION_SERVICES, SENIOR_TRADES } from "@/lib/constants";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { firstNameOnly } from "@/lib/displayName";
@@ -329,6 +329,30 @@ export default async function ProjectPage({ params, searchParams }) {
     .select("phase_title, summary, video_url, pdf_url, questions_to_ask");
   const educationByTitle = Object.fromEntries((educationRows || []).map((r) => [r.phase_title, r]));
 
+  // Petite indication, discrète, pour que le client sache quoi faire
+  // ensuite une fois qu'il a fini avec un professionnel — plutôt que de
+  // repartir sur la page d'accueil sans savoir que l'étape suivante est,
+  // par exemple, de trouver un ingénieur une fois l'architecte terminé
+  // (cf. demande de Rose du 2026-12-06). Se base sur l'ordre naturel
+  // Architecte → Ingénieur → Chef de chantier (SENIOR_TRADES).
+  const nextStepSuggestion = (() => {
+    if (!isClient) return null;
+    const tradesAlreadyOnProject = new Set(allArtisansOnProjectForList.map((a) => a.trade));
+    for (let i = 0; i < SENIOR_TRADES.length - 1; i++) {
+      const finishedTrade = SENIOR_TRADES[i];
+      const nextTrade = SENIOR_TRADES[i + 1];
+      if (tradesAlreadyOnProject.has(nextTrade)) continue; // déjà engagé, rien à suggérer
+      const artisansOfThisTrade = allArtisansOnProjectForList.filter((a) => a.trade === finishedTrade);
+      if (artisansOfThisTrade.length === 0) continue;
+      const allFinished = artisansOfThisTrade.every((a) => {
+        const theirMilestones = (allMilestones || []).filter((m) => m.artisan_id === a.artisanId);
+        return theirMilestones.length > 0 && theirMilestones.every((m) => !!m.paid_at);
+      });
+      if (allFinished) return { finishedTrade, nextTrade };
+    }
+    return null;
+  })();
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
       <h1 className="mb-1 text-2xl font-bold text-brand-dark">
@@ -340,6 +364,16 @@ export default async function ProjectPage({ params, searchParams }) {
         <div className="mb-6 rounded-lg bg-gold p-4 text-sm font-medium text-ink shadow-card">
           {searchParams.error}
         </div>
+      )}
+
+      {nextStepSuggestion && (
+        <Link
+          href={`/projects/${project.id}/add-participant?trade=${encodeURIComponent(nextStepSuggestion.nextTrade)}`}
+          className="mb-6 flex items-center justify-between rounded-lg bg-brand-light px-4 py-2.5 text-sm text-brand-dark hover:bg-brand-light/80"
+        >
+          <span>✓ {nextStepSuggestion.finishedTrade} terminé. Prochaine étape : {nextStepSuggestion.nextTrade}</span>
+          <span aria-hidden>→</span>
+        </Link>
       )}
 
       {/* Raccourcis en haut, bien en couleur — même traitement que
