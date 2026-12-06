@@ -9,6 +9,7 @@ import FileInputButton from "@/components/FileInputButton";
 import DirectDocumentUploadForm from "@/components/DirectDocumentUploadForm";
 import CitySelect from "@/components/CitySelect";
 import PaymentMethodFields from "@/components/PaymentMethodFields";
+import TestAccountNotice from "@/components/TestAccountNotice";
 
 // "Mes infos" : les informations personnelles et privées de l'artisan
 // (identité, coordonnées, pièce d'identité, moyen de paiement), jamais
@@ -74,6 +75,7 @@ export default async function PersonalInfoPage({ searchParams }) {
       {/* Pièce d'identité, en dehors du formulaire principal (upload indépendant) */}
       <section className="mt-6">
         <h2 className="font-heading text-lg font-bold text-brand">Pièce d'identité</h2>
+        {profile?.is_test_bot && <TestAccountNotice />}
         {idDocumentSignedUrl && (
           <p className="mt-2 text-sm text-forest">
             ✓ Document déjà envoyé{profile?.id_document_type ? ` (${profile.id_document_type}${profile.id_document_number ? ` n° ${profile.id_document_number}` : ""})` : ""} ,{" "}
@@ -280,6 +282,7 @@ export default async function PersonalInfoPage({ searchParams }) {
 
         <div>
           <label className="mb-1 block text-sm font-medium">Comment recevoir vos paiements</label>
+          {profile?.is_test_bot && <TestAccountNotice />}
           <PaymentMethodFields
             defaultOperator={artisan?.mobile_money_operator || ""}
             defaultNumber={artisan?.mobile_money_number || ""}

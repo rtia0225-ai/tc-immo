@@ -7,6 +7,7 @@ import FileInputButton from "@/components/FileInputButton";
 import DirectDocumentUploadForm from "@/components/DirectDocumentUploadForm";
 import GpsCaptureButton from "@/components/GpsCaptureButton";
 import SubmitButton from "@/components/SubmitButton";
+import TestAccountNotice from "@/components/TestAccountNotice";
 import { firstNameOnly } from "@/lib/displayName";
 
 export default async function NewProjectPage({ searchParams }) {
@@ -68,6 +69,8 @@ export default async function NewProjectPage({ searchParams }) {
         {searchParams?.error && (
           <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-600">{searchParams.error}</p>
         )}
+
+        {profile?.is_tester && <TestAccountNotice />}
 
         <DirectDocumentUploadForm
           finalizeAction={uploadIdDocument}
