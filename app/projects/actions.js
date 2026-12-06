@@ -664,6 +664,7 @@ export async function signContract(formData) {
   const contractId = formData.get("contractId");
   const projectId = formData.get("projectId");
   const artisanId = formData.get("artisanId");
+  const signatureUrl = formData.get("signatureUrl");
 
   const {
     data: { user },
@@ -683,7 +684,10 @@ export async function signContract(formData) {
     .single();
 
   const updates = {};
-  if (project?.client_id === user.id) updates.client_signed_at = new Date().toISOString();
+  if (project?.client_id === user.id) {
+    updates.client_signed_at = new Date().toISOString();
+    if (signatureUrl) updates.client_signature_url = signatureUrl;
+  }
   if (artisanId === user.id) {
     if (!contract?.client_signed_at) {
       redirect(
@@ -691,6 +695,7 @@ export async function signContract(formData) {
       );
     }
     updates.artisan_signed_at = new Date().toISOString();
+    if (signatureUrl) updates.artisan_signature_url = signatureUrl;
   }
 
   const { data: updatedContract } = await supabase
