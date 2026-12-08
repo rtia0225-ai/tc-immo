@@ -30,9 +30,6 @@ export default function ProviderContractView({ token, trade }) {
           placeholder="Votre nom et prénom"
           className="mt-1 w-full rounded-lg border border-gray-300 p-2 text-sm"
         />
-        <p className="mt-1 text-xs text-gray-400">
-          Il remplace les pointillés dans le contrat ci-dessous au fur et à mesure que vous tapez.
-        </p>
       </div>
 
       <div className="mt-4">

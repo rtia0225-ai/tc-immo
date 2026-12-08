@@ -298,7 +298,7 @@ export default async function PersonalInfoPage({ searchParams }) {
           <input
             name="homeAddressText"
             defaultValue={profile?.home_address_text || ""}
-            placeholder="Tapez votre adresse si vous la connaissez"
+            placeholder="Votre adresse"
             className="w-full rounded-lg border border-gray-300 p-2"
           />
           <ShareLocationButton

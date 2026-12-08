@@ -74,7 +74,7 @@ export default function ProviderContractSignForm({ token, trade, fullName }) {
     const trimmedFullName = fullName?.trim();
     const email = form.email?.value?.trim();
     if (!trimmedFullName) {
-      setError("Merci d'indiquer votre nom complet (en haut de la page, au-dessus du contrat).");
+      setError("Merci d'indiquer votre nom complet.");
       return;
     }
     if (!email) {
@@ -90,7 +90,7 @@ export default function ProviderContractSignForm({ token, trade, fullName }) {
     try {
       const canvas = canvasRef.current;
       const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
-      if (!blob) throw new Error("La signature n'a pas pu être capturée, réessaie.");
+      if (!blob) throw new Error("La signature n'a pas pu être capturée. Merci de réessayer.");
 
       const fd = new FormData();
       fd.set("token", token);
@@ -117,10 +117,8 @@ export default function ProviderContractSignForm({ token, trade, fullName }) {
         placeholder="votre@email.com"
         className="mt-1 w-full rounded-lg border border-gray-300 p-2 text-sm"
       />
-      <p className="mt-0.5 text-xs text-gray-400">Vous y recevrez votre copie du contrat signé.</p>
 
-      <label className="mt-4 block text-sm font-medium">Votre signature</label>
-      <p className="mt-0.5 text-xs text-gray-400">Tracez votre signature dans le cadre ci-dessous (souris ou doigt).</p>
+      <label className="mt-4 block text-sm font-medium">Signature</label>
       <canvas
         ref={canvasRef}
         width={600}
@@ -146,8 +144,6 @@ export default function ProviderContractSignForm({ token, trade, fullName }) {
         <input type="checkbox" name="approved" required className="mt-1" />
         « Lu et approuvé » — je confirme avoir lu ce contrat et j&apos;en accepte les termes.
       </label>
-
-      <p className="mt-2 text-xs text-gray-400">La date sera apposée automatiquement au moment de la signature.</p>
 
       {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
 
