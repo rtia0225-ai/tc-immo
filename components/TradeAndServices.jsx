@@ -1,7 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { CONSTRUCTION_SERVICES, SENIOR_TRADES, SPECIALTY_SERVICES, SPECIALTY_UNRESTRICTED_TRADES } from "@/lib/constants";
+import {
+  CONSTRUCTION_SERVICES,
+  NON_SERVICE_TRADES,
+  SPECIALTY_SERVICES,
+  SPECIALTY_UNRESTRICTED_TRADES,
+} from "@/lib/constants";
 import TagPicker from "@/components/TagPicker";
 
 export default function TradeAndServices({ initialTrade = "", initialServices = [], onTradeChange }) {
@@ -12,13 +17,13 @@ export default function TradeAndServices({ initialTrade = "", initialServices = 
     onTradeChange?.(value);
   };
 
-  // Un ingénieur ou un architecte peut avoir une équipe de maçons, de
-  // charpentiers, etc. (ça descend). L'inverse n'a pas de sens : un maçon
-  // ne peut pas cocher qu'il a une équipe d'ingénieurs ou d'architectes.
-  const isSenior = SENIOR_TRADES.includes(trade);
-  const availableServices = isSenior
-    ? CONSTRUCTION_SERVICES
-    : CONSTRUCTION_SERVICES.filter((s) => !SENIOR_TRADES.includes(s));
+  // Les métiers à part entière de la plateforme (topographe, architecte,
+  // ingénieur, géotechnicien, technicien BTP, chef de chantier) ne sont
+  // jamais des "services" — ce sont des professions avec leurs propres
+  // inscrits. Seuls les corps de métier d'exécution (maçonnerie,
+  // plomberie, électricité...) sont de vrais services qu'un professionnel
+  // peut proposer en plus de son métier principal.
+  const availableServices = CONSTRUCTION_SERVICES.filter((s) => !NON_SERVICE_TRADES.includes(s));
 
   const isSpecialtyUnrestricted = SPECIALTY_UNRESTRICTED_TRADES.includes(trade);
   const availableSpecialties = isSpecialtyUnrestricted
@@ -44,14 +49,7 @@ export default function TradeAndServices({ initialTrade = "", initialServices = 
       </div>
 
       <div>
-        <label className="mb-2 block text-sm font-medium">
-          Services proposés (plusieurs choix possibles)
-        </label>
-        {!isSenior && (
-          <p className="mb-2 text-xs text-gray-500">
-            Réservé aux architectes et ingénieurs : diriger une équipe pluridisciplinaire. Choisissez ici les corps de métier que vous maîtrisez vous-même.
-          </p>
-        )}
+        <label className="mb-2 block text-sm font-medium">Services proposés</label>
         <TagPicker
           options={availableServices}
           name="services"

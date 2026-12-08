@@ -176,7 +176,7 @@ export default async function SignupPage({ searchParams }) {
             {/* --- Informations personnelles privées --- */}
             <div className="flex flex-col gap-4 border-t border-gray-100 pt-6">
               <p className="text-xs font-bold uppercase tracking-wide text-gray-400">
-                Informations privées (jamais visibles des clients)
+                Informations privées
               </p>
               <div className="grid grid-cols-2 gap-3">
                 <div>
