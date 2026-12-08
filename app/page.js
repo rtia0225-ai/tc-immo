@@ -113,10 +113,10 @@ export default async function HomePage() {
             </div>
           </div>
 
-          {/* Bandeau de recherche, affiché avant le simulateur : la personne
-              qui arrive voit d'abord une action rapide et concrète, avant le
-              bloc de texte "vous ne savez pas par où commencer" (cf. demande
-              de Rose du 2026-12-08 — moins dense visuellement à l'arrivée). */}
+          <ConstructionWizard />
+
+          {/* Bandeau de recherche, affiché après le simulateur (cf. demande
+              de Rose du 2026-12-08, qui est revenue sur l'ordre inverse). */}
           <div className="w-full max-w-6xl">
           <form
             action="/artisans"
@@ -176,8 +176,6 @@ export default async function HomePage() {
             </button>
           </form>
           </div>
-
-          <ConstructionWizard />
         </div>
       </section>
 
