@@ -9,7 +9,7 @@ import { signProviderContract } from "@/app/invite/[token]/contract/actions";
 // qui s'occupe de l'enregistrer (cf. actions.js — pas de session pour
 // faire un envoi direct au stockage comme pour le NDA ou le contrat
 // tripartite).
-export default function ProviderContractSignForm({ token, trade }) {
+export default function ProviderContractSignForm({ token, trade, fullName }) {
   const canvasRef = useRef(null);
   const drawingRef = useRef(false);
   const hasDrawnRef = useRef(false);
@@ -71,10 +71,10 @@ export default function ProviderContractSignForm({ token, trade }) {
     }
 
     const form = e.target;
-    const fullName = form.fullName?.value?.trim();
+    const trimmedFullName = fullName?.trim();
     const email = form.email?.value?.trim();
-    if (!fullName) {
-      setError("Merci d'indiquer votre nom complet.");
+    if (!trimmedFullName) {
+      setError("Merci d'indiquer votre nom complet (en haut de la page, au-dessus du contrat).");
       return;
     }
     if (!email) {
@@ -95,7 +95,7 @@ export default function ProviderContractSignForm({ token, trade }) {
       const fd = new FormData();
       fd.set("token", token);
       fd.set("trade", trade);
-      fd.set("fullName", fullName);
+      fd.set("fullName", trimmedFullName);
       fd.set("email", email);
       fd.set("approved", "on");
       fd.set("signature", blob, "signature.png");
@@ -109,15 +109,7 @@ export default function ProviderContractSignForm({ token, trade }) {
 
   return (
     <form onSubmit={handleSubmit} className="mt-6 rounded-lg bg-white shadow-card p-5">
-      <label className="block text-sm font-medium">Nom complet</label>
-      <input
-        name="fullName"
-        required
-        placeholder="Votre nom et prénom"
-        className="mt-1 w-full rounded-lg border border-gray-300 p-2 text-sm"
-      />
-
-      <label className="mt-3 block text-sm font-medium">E-mail</label>
+      <label className="block text-sm font-medium">E-mail</label>
       <input
         name="email"
         type="email"

@@ -1,7 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
-import { providerContractParagraphs, PROVIDER_CONTRACTS } from "@/lib/providerContracts";
-import NdaDocument from "@/components/NdaDocument";
-import ProviderContractSignForm from "@/components/ProviderContractSignForm";
+import { PROVIDER_CONTRACTS } from "@/lib/providerContracts";
+import ProviderContractView from "@/components/ProviderContractView";
 import { redirect } from "next/navigation";
 
 // Page publique (pas de connexion requise) sur laquelle atterrit un
@@ -52,8 +51,6 @@ export default async function ProviderContractPage({ params, searchParams }) {
     redirect(`/auth/signup?role=artisan&invite=${token}`);
   }
 
-  const paragraphs = providerContractParagraphs(trade, "…………………………………");
-
   return (
     <div className="mx-auto max-w-2xl px-4 py-12">
       <h1 className="font-heading text-2xl font-bold text-ink">Contrat de partenariat — {PROVIDER_CONTRACTS[trade].label}</h1>
@@ -66,10 +63,8 @@ export default async function ProviderContractPage({ params, searchParams }) {
       )}
 
       <div className="mt-6">
-        <NdaDocument paragraphs={paragraphs} />
+        <ProviderContractView token={token} trade={trade} />
       </div>
-
-      <ProviderContractSignForm token={token} trade={trade} />
     </div>
   );
 }

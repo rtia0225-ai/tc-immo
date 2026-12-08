@@ -2,7 +2,6 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
-import { unstable_after as after } from "next/server";
 import { logTimelineEvent } from "@/lib/projectTimeline";
 import { reviewDeliverableDocument } from "@/lib/documentReview";
 import { sendPush } from "@/lib/notifications";
@@ -416,13 +415,15 @@ export async function uploadDeliverable(formData) {
   const milestoneTitle = milestoneBefore?.title || "";
 
   // La vérification automatique (appel à Claude pour regarder le document)
-  // prend plusieurs secondes — on ne fait plus attendre l'artisan pour ça.
-  // Chaque fichier est d'abord enregistré avec le même statut que celui
-  // déjà utilisé pour "en cours de vérification" dans l'interface
-  // (ProjectJourney.jsx affiche "en cours de vérification" sur
-  // review_status = needs_manual_review), puis la vraie vérification tourne
-  // en arrière-plan juste après la redirection (unstable_after) et met la
-  // ligne à jour quand elle a fini.
+  // prend plusieurs secondes. Chaque fichier est d'abord enregistré avec le
+  // même statut que celui déjà utilisé pour "en cours de vérification" dans
+  // l'interface (ProjectJourney.jsx affiche "en cours de vérification" sur
+  // review_status = needs_manual_review), puis la vraie vérification
+  // tourne ci-dessous et met la ligne à jour quand elle a fini. Note :
+  // ceci tournait auparavant après la redirection via unstable_after(),
+  // mais cette fonction n'existe pas dans cette version/cet environnement
+  // Next.js — elle faisait planter tout envoi de document. Corrigé le
+  // 08/12/2026 en attendant la vérification avant de rediriger.
   const insertedRows = await Promise.all(
     uploads.map(async (u) => {
       const { data: inserted } = await supabase
@@ -441,7 +442,7 @@ export async function uploadDeliverable(formData) {
     })
   );
 
-  after(async () => {
+  {
     const bgSupabase = createClient();
     let pendingCount = 0;
 
@@ -515,7 +516,7 @@ export async function uploadDeliverable(formData) {
         )
       );
     }
-  });
+  }
 
   redirect(`/projects/${projectId}`);
 }

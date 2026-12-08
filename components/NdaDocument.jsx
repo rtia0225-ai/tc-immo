@@ -3,7 +3,7 @@
 function Paragraph({ text }) {
   const parts = text.split(/\*\*(.+?)\*\*/g);
   return (
-    <p className="mt-3 text-sm leading-relaxed text-ink first:mt-0">
+    <p className="mt-3 text-sm leading-relaxed text-ink text-justify first:mt-0">
       {parts.map((part, i) => (i % 2 === 1 ? <strong key={i}>{part}</strong> : <span key={i}>{part}</span>))}
     </p>
   );

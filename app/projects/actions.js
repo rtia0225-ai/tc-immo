@@ -9,7 +9,6 @@ import { sendPush } from "@/lib/notifications";
 import { firstNameOnly } from "@/lib/displayName";
 import { sendEmail } from "@/lib/email";
 import { ndaPlainText } from "@/lib/legalDocuments";
-import { unstable_after as after } from "next/server";
 
 // E-mail de Rose : reçoit systématiquement une copie de chaque NDA
 // signé par un testeur, en plus de la copie facultative envoyée au
@@ -130,24 +129,25 @@ export async function signNda(formData) {
     redirect(`${returnTo}&error=${encodeURIComponent("La signature n'a pas pu être enregistrée, merci de réessayer.")}`);
   }
 
-  // L'envoi de la copie par e-mail ne doit jamais ralentir la redirection
-  // vers la suite du parcours (cf. demande de rapidité générale de Rose,
-  // 2026-12-06) : on l'envoie après coup.
+  // L'envoi de la copie par e-mail ne doit jamais bloquer le reste du
+  // parcours plus que nécessaire. unstable_after() n'est pas disponible
+  // dans cette version/runtime de Next.js (il échoue silencieusement en
+  // production — "unstable_after is not a function"), donc on envoie les
+  // e-mails directement ici, avant la redirection, plutôt que de compter
+  // dessus.
   const signedAt = new Date().toISOString();
   const ndaText = ndaPlainText(fullName, copyEmail || user.email || "", signedAt);
-  after(async () => {
-    if (copyEmail) {
-      await sendEmail({
-        to: copyEmail,
-        subject: "Votre copie de l'accord de confidentialité — TCHolding-Immo",
-        text: ndaText,
-      });
-    }
+  if (copyEmail) {
     await sendEmail({
-      to: NDA_ADMIN_EMAIL,
-      subject: `NDA signé par ${fullName}`,
-      text: `${ndaText}\n\n(Compte lié : ${user.email || user.id})`,
+      to: copyEmail,
+      subject: "Votre copie de l'accord de confidentialité — TCHolding-Immo",
+      text: ndaText,
     });
+  }
+  await sendEmail({
+    to: NDA_ADMIN_EMAIL,
+    subject: `NDA signé par ${fullName}`,
+    text: `${ndaText}\n\n(Compte lié : ${user.email || user.id})`,
   });
 
   redirect(returnTo);

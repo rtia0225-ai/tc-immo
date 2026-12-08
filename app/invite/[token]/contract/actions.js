@@ -4,7 +4,6 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { providerContractPlainText, PROVIDER_CONTRACTS } from "@/lib/providerContracts";
 import { sendEmail } from "@/lib/email";
 import { redirect } from "next/navigation";
-import { unstable_after as after } from "next/server";
 
 const ADMIN_EMAIL = "rtia0225@gmail.com";
 
@@ -90,20 +89,21 @@ export async function signProviderContract(formData) {
     redirect(`${backTo}?error=${encodeURIComponent("La signature n'a pas pu être enregistrée, merci de réessayer.")}`);
   }
 
-  // L'envoi des copies par e-mail ne doit jamais retarder la redirection
-  // vers l'inscription.
+  // L'envoi des copies par e-mail se fait ici, avant la redirection.
+  // unstable_after() n'existe pas dans cette version/cet environnement
+  // Next.js (confirmé en production : "unstable_after is not a function"),
+  // ce qui faisait planter toute tentative de signature — corrigé le
+  // 08/12/2026.
   const contractText = providerContractPlainText(trade, fullName, signedAt);
-  after(async () => {
-    await sendEmail({
-      to: email,
-      subject: `Votre copie du contrat de partenariat ${PROVIDER_CONTRACTS[trade].label} — TCHolding-Immo`,
-      text: contractText,
-    });
-    await sendEmail({
-      to: ADMIN_EMAIL,
-      subject: `Contrat ${trade} signé par ${fullName}`,
-      text: `${contractText}\n\n(E-mail du professionnel : ${email})`,
-    });
+  await sendEmail({
+    to: email,
+    subject: `Votre copie du contrat de partenariat ${PROVIDER_CONTRACTS[trade].label} — TCHolding-Immo`,
+    text: contractText,
+  });
+  await sendEmail({
+    to: ADMIN_EMAIL,
+    subject: `Contrat ${trade} signé par ${fullName}`,
+    text: `${contractText}\n\n(E-mail du professionnel : ${email})`,
   });
 
   redirect(`/auth/signup?role=artisan&invite=${token}`);
