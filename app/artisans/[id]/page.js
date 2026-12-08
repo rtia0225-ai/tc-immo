@@ -83,10 +83,16 @@ export default async function ArtisanProfilePage({ params }) {
     .single();
 
   // Un profil suspendu ou pas encore approuvé reste consultable
-  // uniquement par l'artisan lui-même, pas par le public. Les profils de
-  // test (professionnels bots) sont, eux, visibles par tout le monde comme
-  // les autres (demande de Rose du 2026-12-06).
-  if ((artisan?.is_suspended || artisan?.profiles?.approval_status !== "approved") && !isOwnProfile) {
+  // uniquement par l'artisan lui-même, pas par le public. Un profil de
+  // test (professionnel bot) reste lui aussi invisible pour un vrai
+  // client, même en collant directement le lien (demande de Rose du
+  // 2026-12-08, qui revient sur le choix du 2026-12-06 — même règle que
+  // la liste /artisans).
+  const viewerCanSeeTestBot = viewerIsTester || viewerIsAdmin || isOwnProfile;
+  if (
+    ((artisan?.is_suspended || artisan?.profiles?.approval_status !== "approved") && !isOwnProfile) ||
+    (artisan?.profiles?.is_test_bot && !viewerCanSeeTestBot)
+  ) {
     return (
       <div className="mx-auto max-w-md px-4 py-16 text-center">
         <p className="text-gray-500">Ce profil n'est pas disponible pour le moment.</p>

@@ -55,14 +55,26 @@ export default async function HomePage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  // Les profils "professionnels de test" apparaissent en vitrine pour tout
-  // le monde, comme les autres (demande de Rose du 2026-12-06).
-  const { data: allArtisans } = await supabase
+  let viewerIsTester = false;
+  if (user) {
+    const { data: viewerProfile } = await supabase.from("profiles").select("is_tester").eq("id", user.id).maybeSingle();
+    viewerIsTester = !!viewerProfile?.is_tester;
+  }
+
+  // Les comptes "professionnels de test" n'apparaissent en vitrine que pour
+  // un compte testeur connecté — jamais pour un vrai client ou un visiteur
+  // (demande de Rose du 2026-12-08, qui revient sur le choix du 2026-12-06).
+  let artisansQuery = supabase
     .from("artisan_profiles")
     .select(`id, trade, is_verified, years_experience, services, mobility_scope, profiles!inner ( full_name, city, avatar_url, approval_status, is_test_bot )`)
     .eq("is_suspended", false)
-    .eq("profiles.approval_status", "approved")
-    .order("is_verified", { ascending: false });
+    .eq("profiles.approval_status", "approved");
+
+  if (!viewerIsTester) {
+    artisansQuery = artisansQuery.eq("profiles.is_test_bot", false);
+  }
+
+  const { data: allArtisans } = await artisansQuery.order("is_verified", { ascending: false });
 
   // Mélange en alternance par métier (1 maçon, 1 architecte, 1
   // géomètre...), pour qu'un seul métier très représenté ne truste pas
@@ -93,8 +105,13 @@ export default async function HomePage() {
         <img
           src="/hero-elephants.jpg"
           alt="Savane en Côte d'Ivoire"
-          className="absolute inset-0 h-full w-full object-cover"
+          className="absolute inset-0 h-full w-full object-cover object-[center_25%] sm:object-center"
         />
+        {/* Teinte orangée du coucher de soleil, pour que la photo garde le
+            même ton chaud quel que soit le recadrage selon la taille
+            d'écran (sur mobile, le cadrage resserré montre moins le ciel
+            orangé que sur ordinateur). */}
+        <div className="absolute inset-0 bg-orange-600/20 mix-blend-overlay" />
         {/* Dégradé uniquement en haut (derrière le titre), qui s'estompe
             avant d'arriver sur la carte du simulateur : pas de voile sur
             toute la photo. */}
