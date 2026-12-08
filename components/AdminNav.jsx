@@ -12,6 +12,7 @@ const LINKS = [
   { href: "/admin/wizard-leads", label: "Rapport simulateur" },
   { href: "/admin/milestone-content", label: "Contenu pédagogique" },
   { href: "/admin/content", label: "Contenu du site" },
+  { href: "/admin/market-preview", label: "Aperçu CI / Diaspora" },
   { href: "/admin/interview-availability", label: "Créneaux d'entretien" },
 ];
 

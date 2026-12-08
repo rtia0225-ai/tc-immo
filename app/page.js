@@ -5,6 +5,21 @@ import ConstructionWizard from "@/components/ConstructionWizard";
 import { CI_CITIES, CONSTRUCTION_SERVICES, HOUSE_TYPES, RECOMMENDATION_OPTIONS } from "@/lib/constants";
 import CitySelect from "@/components/CitySelect";
 import { firstNameOnly, tradeLabel } from "@/lib/displayName";
+import { getMarket } from "@/lib/market";
+
+// Texte du hero selon l'offre détectée (Côte d'Ivoire / diaspora, cf.
+// demande de Rose du 2026-12-08). Prévaut sur le contenu enregistré dans
+// "Contenu du site" côté admin, qui ne gère pas encore cette distinction.
+const HERO_TEXT = {
+  ci: {
+    title: "Construisez en Côte d'Ivoire, en toute sécurité, où que vous soyez dans le pays",
+    subtitle: "TCHolding-Immo vous connecte à des professionnels vérifiés partout en Côte d'Ivoire.",
+  },
+  diaspora: {
+    title: "Construisez en Côte d'Ivoire, depuis l'étranger, en toute sécurité",
+    subtitle: "TCHolding-Immo connecte la diaspora à des professionnels vérifiés en Côte d'Ivoire.",
+  },
+};
 
 // Reprend, condensé en 1 ou 2 phrases courtes par étape, le texte déjà
 // écrit et validé sur la page "Comment ça marche" (section "Le parcours
@@ -40,16 +55,9 @@ const STEPS = [
 export default async function HomePage() {
   const supabase = createClient();
 
-  const { data: heroSection } = await supabase
-    .from("page_sections")
-    .select("title, body")
-    .eq("page", "accueil")
-    .order("order_index", { ascending: true })
-    .limit(1)
-    .maybeSingle();
-
-  const heroTitle = heroSection?.title || "Construisez chez vous, en toute sécurité, depuis n'importe où";
-  const heroSubtitle = heroSection?.body || "TCHolding-Immo connecte la diaspora à des professionnels vérifiés en Côte d'Ivoire.";
+  const market = getMarket();
+  const heroTitle = HERO_TEXT[market].title;
+  const heroSubtitle = HERO_TEXT[market].subtitle;
 
   const {
     data: { user },

@@ -1,9 +1,32 @@
+import { getMarket } from "@/lib/market";
+
 export const metadata = {
   title: "À propos",
-  description: "TCHolding-Immo, la plateforme qui connecte la diaspora ivoirienne à des professionnels vérifiés pour construire en toute confiance en Côte d'Ivoire.",
+  description: "TCHolding-Immo, la plateforme qui connecte la diaspora ivoirienne et les clients en Côte d'Ivoire à des professionnels vérifiés pour construire en toute confiance.",
+};
+
+// Intro et section "Pour qui" adaptées à l'offre détectée (Côte d'Ivoire
+// / diaspora, cf. demande de Rose du 2026-12-08) ; le reste de la page
+// (constat, mission, méthode, ambition) ne cible pas un public en
+// particulier et reste commun aux deux.
+const TEXT = {
+  ci: {
+    intro:
+      "TCHolding-Immo est la marketplace de confiance qui vous connecte à des professionnels vérifiés partout en Côte d'Ivoire, pour construire ou rénover en toute sécurité.",
+    pourQui:
+      "TCHolding-Immo s'adresse à toute personne qui construit, rénove ou investit dans l'immobilier en Côte d'Ivoire, qu'elle vive sur place ou à l'étranger. Vous n'avez plus besoin de confier votre projet à des relations de bouche-à-oreille sans garantie : nos professionnels sont vérifiés avant d'être référencés.",
+  },
+  diaspora: {
+    intro:
+      "TCHolding-Immo est la marketplace de confiance qui connecte la diaspora ivoirienne à des professionnels vérifiés en Côte d'Ivoire, pour construire ou rénover en toute sécurité, où que l'on vive.",
+    pourQui:
+      "TCHolding-Immo s'adresse en priorité à la diaspora ivoirienne, celles et ceux qui construisent, rénovent ou investissent dans l'immobilier en Côte d'Ivoire depuis la France, l'Europe, l'Amérique du Nord ou ailleurs. La plateforme reste cependant ouverte à toute personne vivant en Côte d'Ivoire qui préfère, elle aussi, confier son projet à des professionnels vérifiés plutôt qu'à des relations de bouche-à-oreille sans garantie.",
+  },
 };
 
 export default function AProposPage() {
+  const market = getMarket();
+  const t = TEXT[market];
   return (
     <div>
       <div className="relative">
@@ -22,11 +45,7 @@ export default function AProposPage() {
             <h1 className="font-heading text-3xl font-bold leading-tight text-white sm:text-4xl">
               À propos de TCHolding-Immo
             </h1>
-            <p className="mt-3 text-justify text-sm leading-relaxed text-white/90 sm:text-base">
-              TCHolding-Immo est la marketplace de confiance qui connecte la diaspora ivoirienne
-              à des professionnels vérifiés en Côte d'Ivoire, pour construire ou rénover en
-              toute sécurité, où que l'on vive.
-            </p>
+            <p className="mt-3 text-justify text-sm leading-relaxed text-white/90 sm:text-base">{t.intro}</p>
           </div>
         </div>
       </div>
@@ -43,9 +62,7 @@ export default function AProposPage() {
         </p>
 
         <h2 className="font-heading mt-10 text-xl font-bold text-ink">Pour qui</h2>
-        <p className="mt-3 text-justify text-gray-600 leading-relaxed">
-          TCHolding-Immo s'adresse en priorité à la diaspora ivoirienne, celles et ceux qui construisent, rénovent ou investissent dans l'immobilier en Côte d'Ivoire depuis la France, l'Europe, l'Amérique du Nord ou ailleurs. La plateforme reste cependant ouverte à toute personne vivant en Côte d'Ivoire qui préfère, elle aussi, confier son projet à des professionnels vérifiés plutôt qu'à des relations de bouche-à-oreille sans garantie.
-        </p>
+        <p className="mt-3 text-justify text-gray-600 leading-relaxed">{t.pourQui}</p>
 
         <h2 className="font-heading mt-10 text-xl font-bold text-ink">Notre façon de faire</h2>
         <p className="mt-3 text-justify text-gray-600 leading-relaxed">
