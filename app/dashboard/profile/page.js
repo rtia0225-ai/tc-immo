@@ -48,7 +48,7 @@ export default async function ProfileEditPage({ searchParams }) {
             finalizeAction={uploadAvatar}
             fileFieldName="avatar"
             bucket="avatars"
-            buildPath={(file) => `${user.id}/avatar.${file.name.split(".").pop() || "jpg"}`}
+            pathSpec={{ kind: "avatar" }}
             showSubmitButton={false}
           >
             <FileInputButton name="avatar" accept="image/*" required label="Choisir une photo" autoSubmit compress />
@@ -185,7 +185,7 @@ export default async function ProfileEditPage({ searchParams }) {
             finalizeAction={uploadAvatar}
             fileFieldName="avatar"
             bucket="avatars"
-            buildPath={(file) => `${user.id}/avatar.${file.name.split(".").pop() || "jpg"}`}
+            pathSpec={{ kind: "avatar" }}
             showSubmitButton={false}
           >
             <FileInputButton name="avatar" accept="image/*" required label="Choisir une photo" autoSubmit compress />
@@ -310,7 +310,7 @@ export default async function ProfileEditPage({ searchParams }) {
             bucket="artisan-photos"
             multiple
             maxFiles={MAX_REALISATION_PHOTOS - (photos?.length || 0)}
-            buildPath={(file) => `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${file.name.split(".").pop() || "jpg"}`}
+            pathSpec={{ kind: "artisanPhoto" }}
             className="mt-4 flex flex-col gap-2 sm:flex-row"
             submitLabel="Ajouter"
             submitClassName="shrink-0 rounded-lg bg-forest px-4 py-2 text-sm font-semibold text-white hover:bg-forest-dark"

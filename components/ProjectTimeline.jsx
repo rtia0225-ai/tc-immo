@@ -66,9 +66,7 @@ export default function ProjectTimeline({
                       fileFieldName="document"
                       bucket="project-deliverables"
                       multiple
-                      buildPath={(file, i, authUserId) =>
-                        `${projectId}/${authUserId}/${m.id}-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 8)}.${file.name.split(".").pop() || "pdf"}`
-                      }
+                      pathSpec={{ kind: "deliverable", projectId, milestoneId: m.id }}
                       className="mt-1.5 flex flex-col items-center gap-1"
                       submitLabel="Envoyer et débloquer"
                       submitClassName="text-[11px] font-bold text-brand hover:underline"

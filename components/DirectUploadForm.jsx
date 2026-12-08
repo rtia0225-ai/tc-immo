@@ -14,11 +14,33 @@ import { createClient } from "@/lib/supabase/client";
 // cette lenteur (double trajet) touchait la photo de profil et les
 // photos de réalisations exactement comme elle touchait la pièce
 // d'identité ; même cause, même correctif, un seul composant.
+// Construit le chemin de destination pour les cas standards, à partir de
+// valeurs simples (chaînes/nombres) plutôt que d'une fonction : une
+// fonction ne peut pas traverser la frontière serveur/client de Next.js
+// (une Page qui n'est pas "use client" ne peut pas passer de fonction en
+// prop à ce composant) — cf. bug signalé par Rose le 08/12/2026, la page
+// "Mon profil" ne s'affichait plus du tout à cause de ça.
+function buildPathFromSpec(spec, file, index, authUserId) {
+  const ext = file.name.split(".").pop() || "jpg";
+  const rand = () => Math.random().toString(36).slice(2, 8);
+  switch (spec.kind) {
+    case "avatar":
+      return `${authUserId}/avatar.${ext}`;
+    case "artisanPhoto":
+      return `${authUserId}/${Date.now()}-${rand()}.${ext}`;
+    case "deliverable":
+      return `${spec.projectId}/${authUserId}/${spec.milestoneId}-${Date.now()}-${index}-${rand()}.${ext}`;
+    default:
+      throw new Error(`pathSpec.kind inconnu : ${spec.kind}`);
+  }
+}
+
 export default function DirectUploadForm({
   finalizeAction,
   fileFieldName,
   bucket,
-  buildPath, // (file, index) => chemin de destination dans le bucket
+  buildPath, // (file, index, authUserId) => chemin — utilisable seulement depuis un composant déjà "use client" (jamais depuis une Page/un Server Component)
+  pathSpec, // { kind, ...valeurs simples } — à utiliser depuis une Page/un Server Component, cf. buildPathFromSpec ci-dessus
   multiple = false,
   maxFiles, // optionnel : tronque silencieusement au-delà (ex: quota de photos)
   returnTo,
@@ -65,7 +87,7 @@ export default function DirectUploadForm({
 
       const uploaded = await Promise.all(
         files.map(async (file, i) => {
-          const path = buildPath(file, i, authUser?.id);
+          const path = buildPath ? buildPath(file, i, authUser?.id) : buildPathFromSpec(pathSpec, file, i, authUser?.id);
           const { error: uploadError } = await supabase.storage
             .from(bucket)
             .upload(path, file, { contentType: file.type, upsert: true });
