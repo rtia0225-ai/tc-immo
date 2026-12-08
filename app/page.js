@@ -6,29 +6,33 @@ import { CI_CITIES, CONSTRUCTION_SERVICES, HOUSE_TYPES, RECOMMENDATION_OPTIONS }
 import CitySelect from "@/components/CitySelect";
 import { firstNameOnly, tradeLabel } from "@/lib/displayName";
 
+// Reprend, condensé en 1 ou 2 phrases courtes par étape, le texte déjà
+// écrit et validé sur la page "Comment ça marche" (section "Le parcours
+// client"), pour ne jamais avoir deux explications différentes du même
+// parcours (cf. demande de Rose du 2026-12-08).
 const STEPS = [
   {
     n: 1,
     title: "Choisissez vos prestataires",
-    text: "Consultez les profils vérifiés (professionnels, géomètre, architecte, technicien de suivi) et échangez avec eux avant de démarrer.",
+    text: "Recherchez un professionnel vérifié par métier et par ville, et consultez son profil (réalisations, tarifs, avis). Échangez avec lui avant de démarrer.",
     image: "/etapes/etape1.jpg",
   },
   {
     n: 2,
     title: "Démarrez votre projet",
-    text: "Validez avec chaque prestataire un échéancier de paiement en plusieurs étapes. Un abonnement mensuel s'active dès le lancement du projet.",
+    text: "Validez ensemble un échéancier de paiement en plusieurs étapes. Un abonnement mensuel s'active pour toute la durée du projet.",
     image: "/etapes/etape2.avif",
   },
   {
     n: 3,
     title: "Payez en toute confiance",
-    text: "Chaque paiement correspond à une étape réellement validée. Rien n'est versé d'un coup, tout reste tracé sur la plateforme.",
+    text: "Chaque paiement n'est débloqué qu'une fois l'étape réellement validée. Rien n'est versé sur simple promesse.",
     image: "/etapes/etape3.avif",
   },
   {
     n: 4,
     title: "Suivez vos travaux à distance",
-    text: "Consultez l'avancement depuis votre espace, où que vous soyez, et ajoutez d'autres professionnels au projet à tout moment si besoin.",
+    text: "Suivez l'avancement depuis votre espace, où que vous soyez. Ajoutez d'autres professionnels au projet à tout moment si besoin.",
     image: "/etapes/etape4.avif",
   },
 ];
