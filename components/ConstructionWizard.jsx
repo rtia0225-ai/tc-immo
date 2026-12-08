@@ -220,37 +220,29 @@ export default function ConstructionWizard() {
 
         {isResult && (
           <>
-            <p className="text-xs font-semibold uppercase tracking-wide text-white/70">
-              Votre feuille de route
-            </p>
-            <h3 className="font-heading mt-2 pr-8 text-lg font-bold text-white">
-              {roadmap.length === 0
-                ? "Vous êtes déjà prêt·e à déposer votre Permis de Construire."
-                : `Voici les ${roadmap.length} étape${roadmap.length > 1 ? "s" : ""} qu'il vous reste, jusqu'à la construction et au suivi de chantier à distance`}
-            </h3>
+            <h3 className="font-heading pr-8 text-lg font-bold text-white">Feuille de route</h3>
 
-            <div className="mt-4 flex flex-col gap-4">
+            {roadmap.length === 0 && (
+              <p className="mt-2 text-sm leading-relaxed text-white/85">
+                Vous êtes déjà prêt·e à déposer votre Permis de Construire.
+              </p>
+            )}
+
+            <div className="mt-5 flex flex-col gap-6">
               {roadmap.map((s, i) => {
                 const p = s.professional;
                 return (
                   <div key={s.title} className="border-l-2 border-white/40 pl-4">
                     <p className="text-xs font-semibold text-white/70">Étape {i + 1}</p>
                     <p className="font-heading font-bold text-white">{s.title}</p>
-                    <p className="mt-1 text-sm leading-relaxed text-white/85">{s.text}</p>
+                    <p className="mt-1.5 text-sm leading-relaxed text-white/85">{s.text}</p>
 
-                    <details className="mt-2 text-xs text-white/70">
-                      <summary className="cursor-pointer font-bold text-white">
-                        Que fait {PROFESSIONAL_LABEL[p.trade] || p.trade} ?
-                      </summary>
-                      <p className="mt-1.5">{p.note}</p>
-                    </details>
-
-                    <div className="mt-2">
+                    <div className="mt-3">
                       <Link
                         href={`/artisans?trade=${encodeURIComponent(p.trade)}`}
                         className="inline-block rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-dark"
                       >
-                        Voir les {p.trade.toLowerCase()}s
+                        Voir {PROFESSIONAL_LABEL[p.trade] || p.trade}
                       </Link>
                     </div>
                   </div>
