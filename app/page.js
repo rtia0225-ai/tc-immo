@@ -113,11 +113,11 @@ export default async function HomePage() {
             </div>
           </div>
 
-          <ConstructionWizard />
-        </div>
-
-        {/* Bandeau de recherche dense, pratique, ancré en bas du hero */}
-        <div className="relative z-10 mx-auto w-full max-w-6xl px-4 pb-10">
+          {/* Bandeau de recherche, affiché avant le simulateur : la personne
+              qui arrive voit d'abord une action rapide et concrète, avant le
+              bloc de texte "vous ne savez pas par où commencer" (cf. demande
+              de Rose du 2026-12-08 — moins dense visuellement à l'arrivée). */}
+          <div className="w-full max-w-6xl">
           <form
             action="/artisans"
             className="grid grid-cols-2 gap-px rounded-xl bg-brand shadow-xl sm:grid-cols-5"
@@ -175,6 +175,9 @@ export default async function HomePage() {
               Rechercher
             </button>
           </form>
+          </div>
+
+          <ConstructionWizard />
         </div>
       </section>
 
