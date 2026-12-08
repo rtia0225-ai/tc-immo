@@ -1,12 +1,10 @@
 import { signup } from "../actions";
 import Link from "next/link";
-import { CI_CITIES, CONSTRUCTION_SERVICES, SENSITIVE_PROFILE_DATA_DISABLED } from "@/lib/constants";
+import { CI_CITIES } from "@/lib/constants";
 import ArtisanRegistrationExtras from "@/components/ArtisanRegistrationExtras";
 import CitySelect from "@/components/CitySelect";
-import RecruiterSelect from "@/components/RecruiterSelect";
 import CountryAndCitySelect from "@/components/CountryAndCitySelect";
 import PasswordField from "@/components/PasswordField";
-import PaymentMethodFields from "@/components/PaymentMethodFields";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -172,78 +170,43 @@ export default async function SignupPage({ searchParams }) {
         </div>
 
         {role === "artisan" && (
-          <>
-            {/* --- Informations personnelles privées --- */}
-            <div className="flex flex-col gap-4 border-t border-gray-100 pt-6">
-              <p className="text-xs font-bold uppercase tracking-wide text-gray-400">
-                Informations privées
-              </p>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="mb-1 block text-sm font-medium">Contact d'un proche</label>
-                  <input name="emergencyContactName" required placeholder="Nom" className="w-full rounded-lg border border-gray-300 p-2" />
-                </div>
-                <div>
-                  <label className="mb-1 block text-sm font-medium">Téléphone du proche</label>
-                  <input name="emergencyContactPhone" required placeholder="Téléphone" className="w-full rounded-lg border border-gray-300 p-2" />
-                </div>
+          <ArtisanRegistrationExtras
+            technicians={technicians}
+            interviewSlots={interviewSlots}
+            skipInterview={inviteValid}
+          >
+            <div>
+              <label className="mb-2 block text-sm font-medium">Mobilité</label>
+              <div className="flex flex-col gap-2">
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="radio" name="mobilityScope" value="all" defaultChecked />
+                  Disponible partout en Côte d'Ivoire
+                </label>
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="radio" name="mobilityScope" value="selected" />
+                  Villes spécifiques uniquement
+                </label>
               </div>
-              <div>
-                <label className="mb-1 block text-sm font-medium">Comment recevoir vos paiements</label>
-                <PaymentMethodFields required bankFieldsDisabled={SENSITIVE_PROFILE_DATA_DISABLED} />
-              </div>
-
-              {technicians.length > 0 && (
-                <div>
-                  <label className="mb-1 block text-sm font-medium">
-                    Technicien qui vous a recommandé (si applicable)
-                  </label>
-                  <RecruiterSelect technicians={technicians} />
-                </div>
-              )}
-            </div>
-
-            {/* --- Profil visible par les clients --- */}
-            <div className="flex flex-col gap-4 border-t border-gray-100 pt-6">
-              <p className="text-xs font-bold uppercase tracking-wide text-gray-400">
-                Profil visible par les clients
-              </p>
-
-              <ArtisanRegistrationExtras interviewSlots={interviewSlots} skipInterview={inviteValid} />
-
-              <div>
-                <label className="mb-2 block text-sm font-medium">Mobilité</label>
-                <div className="flex flex-col gap-2">
-                  <label className="flex items-center gap-2 text-sm">
-                    <input type="radio" name="mobilityScope" value="all" defaultChecked />
-                    Disponible partout en Côte d'Ivoire
-                  </label>
-                  <label className="flex items-center gap-2 text-sm">
-                    <input type="radio" name="mobilityScope" value="selected" />
-                    Villes spécifiques uniquement
-                  </label>
-                </div>
-                <div className="mt-2">
-                  <CitySelect cities={CI_CITIES} name="mobilityCities" multiple placeholder="Ajouter une ville..." />
-                </div>
-              </div>
-
-              <div>
-                <label className="mb-1 block text-sm font-medium">Description</label>
-                <textarea name="bio" rows={3} placeholder="Qui êtes-vous, votre expérience, ce qui vous distingue..." className="w-full rounded-lg border border-gray-300 p-2" />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-sm font-medium">Années d'expérience</label>
-                <input type="number" name="yearsExperience" min="0" defaultValue="0" className="w-full rounded-lg border border-gray-300 p-2" />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-sm font-medium">Tarification</label>
-                <textarea name="pricingInfo" rows={2} placeholder="ex: 25 000 XOF / jour, ou sur devis par contrat" className="w-full rounded-lg border border-gray-300 p-2" />
+              <div className="mt-2">
+                <CitySelect cities={CI_CITIES} name="mobilityCities" multiple placeholder="Ajouter une ville..." />
               </div>
             </div>
-          </>
+
+            <div>
+              <label className="mb-1 block text-sm font-medium">Description</label>
+              <textarea name="bio" rows={3} placeholder="Qui êtes-vous, votre expérience, ce qui vous distingue..." className="w-full rounded-lg border border-gray-300 p-2" />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-sm font-medium">Années d'expérience</label>
+              <input type="number" name="yearsExperience" min="0" defaultValue="0" className="w-full rounded-lg border border-gray-300 p-2" />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-sm font-medium">Tarification</label>
+              <textarea name="pricingInfo" rows={2} placeholder="ex: 25 000 XOF / jour, ou sur devis par contrat" className="w-full rounded-lg border border-gray-300 p-2" />
+            </div>
+          </ArtisanRegistrationExtras>
         )}
 
         <label className="flex items-start gap-2 text-sm text-gray-600">
