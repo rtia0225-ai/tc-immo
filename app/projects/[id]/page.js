@@ -278,7 +278,7 @@ export default async function ProjectPage({ params, searchParams }) {
     .not("declared_by_id", "is", null);
 
   const myTrade = artisansOnProject.find((a) => a.artisanId === user.id)?.trade;
-  const canAddExternalProvider = isArtisan && !isAdmin && myTrade === "Technicien BTP";
+  const canAddExternalProvider = isArtisan && !isAdmin && myTrade === "Chef de chantier";
 
   // Échéancier d'exécution (gros œuvre) d'un architecte en suivi de
   // chantier : track='execution', toujours payé à l'architecte, mais
@@ -898,7 +898,7 @@ export default async function ProjectPage({ params, searchParams }) {
                   <input type="hidden" name="projectId" value={project.id} />
                   <select name="label" required className="rounded-md border border-gray-300 p-2 text-sm sm:col-span-2">
                     <option value="">Métier du prestataire</option>
-                    {CONSTRUCTION_SERVICES.filter((s) => s !== "Technicien BTP").map((s) => (
+                    {CONSTRUCTION_SERVICES.filter((s) => s !== "Chef de chantier").map((s) => (
                       <option key={s} value={s}>{s}</option>
                     ))}
                   </select>

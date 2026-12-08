@@ -497,7 +497,7 @@ export default function ProjectJourney({
         const milestoneAppointments = appointmentsByMilestone[m.id] || [];
         const callIsMandatory = MANDATORY_CALL_TRADES.includes(trade);
         // La possibilité de passer l'appel est toujours affichée, pour
-        // tous les métiers — seul Technicien BTP en fait une obligation
+        // tous les métiers — seul Chef de chantier en fait une obligation
         // qui bloque la validation de l'étape.
         const showCallBlock = true;
         const hasCompletedCall = milestoneAppointments.some((a) => a.status === "completed");
@@ -534,8 +534,8 @@ export default function ProjectJourney({
                 </div>
                 {/* Rendez-vous de validation : affiché seulement pour les
                     métiers concernés (absent pour maçon, plombier...),
-                    obligatoire pour Technicien BTP/Chef de chantier,
-                    facultatif pour Architecte/Ingénieur. */}
+                    obligatoire pour Chef de chantier, facultatif pour
+                    Architecte/Ingénieur. */}
                 {showCallBlock &&
                   (milestoneAppointments.length > 0 ? (
                     milestoneAppointments.map((a) => <RequiredCallStatus key={a.id} projectId={projectId} appointment={a} />)

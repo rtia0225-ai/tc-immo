@@ -8,8 +8,8 @@ import { sendPush } from "@/lib/notifications";
 import { MANDATORY_CALL_TRADES } from "@/lib/constants";
 
 // Une étape ne peut être validée que si son appel de validation (quand le
-// métier du professionnel l'exige — Technicien BTP, Chef de chantier) a
-// bien eu lieu. Pour les autres métiers, l'appel reste facultatif et ne
+// métier du professionnel l'exige — Chef de chantier) a bien eu lieu.
+// Pour les autres métiers, l'appel reste facultatif et ne
 // bloque jamais. L'appel se fait toujours via la plateforme (jamais en
 // échangeant les coordonnées directement), en audio ou en vidéo selon ce
 // que choisissent client et professionnel — ce n'est jamais imposé par

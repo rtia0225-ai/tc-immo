@@ -35,7 +35,7 @@ export default async function SignupPage({ searchParams }) {
     const { data } = await supabase
       .from("artisan_profiles")
       .select("id, profiles ( full_name )")
-      .eq("trade", "Technicien BTP");
+      .eq("trade", "Chef de chantier");
     technicians = (data || [])
       .filter((t) => t.profiles?.full_name)
       .map((t) => ({ id: t.id, name: t.profiles.full_name }));
