@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { providerContractParagraphs } from "@/lib/providerContracts";
-import NdaDocument from "@/components/NdaDocument";
+import ContractDocument from "@/components/ContractDocument";
 import ProviderContractSignForm from "@/components/ProviderContractSignForm";
 
 // Avant (bug signalé par Rose le 08/12/2026) : le contrat affiché au
@@ -33,7 +33,7 @@ export default function ProviderContractView({ token, trade }) {
       </div>
 
       <div className="mt-4">
-        <NdaDocument paragraphs={paragraphs} />
+        <ContractDocument paragraphs={paragraphs} />
       </div>
 
       <ProviderContractSignForm token={token} trade={trade} fullName={fullName} />
