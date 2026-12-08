@@ -122,7 +122,7 @@ export default function ConstructionWizard() {
           Vous ne savez pas par où commencer ?
         </h2>
         <p className="mt-2 text-sm text-white/85">
-          Répondez à quelques questions sur votre terrain et votre projet. On vous montre toute la feuille de route, du terrain jusqu'à la construction et au suivi de chantier à distance, avec le bon professionnel à contacter à chaque étape.
+          Répondez à quelques questions sur votre terrain. On vous montre votre feuille de route, du terrain jusqu'à la construction.
         </p>
         <button
           type="button"
