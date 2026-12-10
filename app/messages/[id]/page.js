@@ -21,7 +21,7 @@ export default async function ConversationPage({ params, searchParams }) {
 
   const { data: conversation } = await supabase
     .from("conversations")
-    .select("project_id, client_id, regarding:regarding_artisan_id ( profiles ( full_name ) ), project:project_id ( title )")
+    .select("project_id, client_id, is_simulation, regarding:regarding_artisan_id ( profiles ( full_name ) ), project:project_id ( title )")
     .eq("id", id)
     .maybeSingle();
 
@@ -127,6 +127,11 @@ export default async function ConversationPage({ params, searchParams }) {
 
   return (
     <div className="mx-auto flex h-[80vh] max-w-6xl flex-col px-4 py-4">
+      {conversation?.is_simulation && (
+        <span className="mb-2 inline-flex w-fit items-center gap-1 rounded-full bg-gold/20 px-2.5 py-1 text-xs font-bold text-brand-dark">
+          Simulation
+        </span>
+      )}
       {conversation?.regarding?.profiles?.full_name && (
         <p className="mb-2 text-sm text-gray-500">
           Au sujet de :{" "}
@@ -136,7 +141,12 @@ export default async function ConversationPage({ params, searchParams }) {
         </p>
       )}
 
-      <ConversationSpacePanel conversationId={id} professionals={professionals} isClientViewer={isClientViewer} />
+      <ConversationSpacePanel
+        conversationId={id}
+        professionals={professionals}
+        isClientViewer={isClientViewer}
+        isSimulation={!!conversation?.is_simulation}
+      />
 
       {searchParams?.error && (
         <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-600">

@@ -31,7 +31,7 @@ export default async function AppointmentsPage() {
   const { data: appointments } = await supabase
     .from("appointments")
     .select(
-      `id, scheduled_at, status, meeting_link, notes, proposed_by, call_type,
+      `id, scheduled_at, status, meeting_link, notes, proposed_by, call_type, is_simulation,
        client:client_id ( full_name ),
        artisan:artisan_id ( trade, profiles ( full_name ) ),
        regarding:regarding_artisan_id ( profiles ( full_name ) )`
@@ -64,9 +64,16 @@ export default async function AppointmentsPage() {
                   <span className="font-medium">
                     {new Date(a.scheduled_at).toLocaleString("fr-FR")}
                   </span>
-                  <span className="rounded-full bg-brand-light px-2 py-0.5 text-xs font-medium text-brand-dark">
-                    {STATUS_LABELS[a.status]}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    {a.is_simulation && (
+                      <span className="rounded-full bg-gold/20 px-2 py-0.5 text-xs font-bold text-brand-dark">
+                        Simulation
+                      </span>
+                    )}
+                    <span className="rounded-full bg-brand-light px-2 py-0.5 text-xs font-medium text-brand-dark">
+                      {STATUS_LABELS[a.status]}
+                    </span>
+                  </div>
                 </div>
                 <p className="text-sm text-gray-600">
                   {a.call_type ? `${CALL_TYPE_LABELS[a.call_type] || "Appel"}. ` : ""}

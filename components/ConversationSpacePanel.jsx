@@ -8,7 +8,7 @@ import { addConversationParticipant, removeConversationParticipant, startVideoCa
 // son contact s'il y est déjà), puis trois grosses actions — converser,
 // prendre rendez-vous en visio, appeler en visio — qui concernent tout
 // le monde présent dans l'espace, pas juste une personne.
-export default function ConversationSpacePanel({ conversationId, professionals, isClientViewer }) {
+export default function ConversationSpacePanel({ conversationId, professionals, isClientViewer, isSimulation }) {
   const [revealedId, setRevealedId] = useState(null);
   const [showSchedule, setShowSchedule] = useState(false);
   const [showCallLink, setShowCallLink] = useState(false);
@@ -105,9 +105,12 @@ export default function ConversationSpacePanel({ conversationId, professionals, 
           <span className="text-2xl" aria-hidden>💬</span>
           <span className="text-xs font-semibold text-ink">Converser</span>
         </button>
-        {/* Rendez-vous/Appeler : pas encore ouverts au client (demande de
-            Rose du 10/12/2026, le temps que les procédures soient prêtes). */}
-        {!isClientViewer && (
+        {/* Rendez-vous/Appeler (lien de visio ad hoc) : pas encore ouverts
+            au client (demande de Rose du 10/12/2026), et sans objet dans
+            une simulation — l'IA propose ses propres créneaux fictifs via
+            la page /appointments, un vrai lien de visio ne servirait à
+            rien en face d'un bot. */}
+        {!isClientViewer && !isSimulation && (
           <button
             type="button"
             onClick={() => setShowSchedule((s) => !s)}
@@ -117,7 +120,7 @@ export default function ConversationSpacePanel({ conversationId, professionals, 
             <span className="text-xs font-semibold text-ink">Rendez-vous</span>
           </button>
         )}
-        {!isClientViewer && (
+        {!isClientViewer && !isSimulation && (
           <button
             type="button"
             onClick={() => setShowCallLink((s) => !s)}

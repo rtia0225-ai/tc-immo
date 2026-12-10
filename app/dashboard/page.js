@@ -9,6 +9,7 @@ import { requestPlatformNotification } from "../interet/actions";
 import DeleteProjectButton from "@/components/DeleteProjectButton";
 import OnboardingTutorial from "@/components/OnboardingTutorial";
 import { firstNameOnly } from "@/lib/displayName";
+import { startSimulation } from "../simulation/actions";
 
 const CLIENT_TABS = [
   { key: "projets", label: "Mes projets" },
@@ -378,6 +379,15 @@ export default async function DashboardPage({ searchParams }) {
           </div>
         </div>
       </div>
+
+      <form action={startSimulation} className="mt-4">
+        <button
+          type="submit"
+          className="rounded-lg bg-gold px-4 py-2 text-xs font-bold text-ink hover:brightness-95"
+        >
+          🧪 Simuler un projet
+        </button>
+      </form>
 
       {!isArtisan && !isTester && !isAdmin && (
         <div className="mt-4">

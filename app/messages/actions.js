@@ -1,10 +1,12 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { redirect } from "next/navigation";
 import { notifyNewMessage } from "@/lib/notifications";
 import { containsPhoneNumber, containsEmailAddress, containsExternalPlatformMention, containsFullName } from "@/lib/phoneFilter";
 import { firstNameOnly } from "@/lib/displayName";
+import { generateSimulationReply } from "@/lib/simulation";
 
 export async function startConversation(formData) {
   const supabase = createClient();
@@ -58,7 +60,7 @@ export async function sendMessage(formData) {
 
   const { data: conversation } = await supabase
     .from("conversations")
-    .select("project_id")
+    .select("project_id, client_id, artisan_id, is_simulation")
     .eq("id", conversationId)
     .single();
 
@@ -131,6 +133,54 @@ export async function sendMessage(formData) {
     document_type: documentType,
     document_bucket: documentUrl ? documentBucket : null,
   });
+
+  if (conversation?.is_simulation) {
+    // "Simuler un projet" (demande de Rose du 10/12/2026) : l'autre
+    // participant est une IA (lib/simulation.js), pas un vrai utilisateur
+    // à notifier — on génère sa réponse à la place, de façon synchrone
+    // (même raison que partout ailleurs sur le site : unstable_after()
+    // n'existe pas dans cette version de Next.js).
+    const botId = conversation.client_id === user.id ? conversation.artisan_id : conversation.client_id;
+    const botRole = conversation.client_id === user.id ? "artisan" : "client";
+
+    const { data: history } = await supabase
+      .from("messages")
+      .select("sender_id, content")
+      .eq("conversation_id", conversationId)
+      .order("created_at", { ascending: true })
+      .limit(20);
+
+    let aiHistory = (history || [])
+      .filter((m) => m.content)
+      .map((m) => ({ role: m.sender_id === botId ? "assistant" : "user", content: m.content }));
+    // L'API Anthropic exige que le tour "user" précède : le tout premier
+    // message de la conversation est l'ouverture de l'IA (assistant), on
+    // ne le renvoie pas comme contexte initial.
+    const firstUserIdx = aiHistory.findIndex((m) => m.role === "user");
+    if (firstUserIdx > 0) aiHistory = aiHistory.slice(firstUserIdx);
+
+    const { content: aiContent, proposedAt } = await generateSimulationReply({ botRole, history: aiHistory });
+
+    const admin = createAdminClient();
+    await admin.from("messages").insert({
+      conversation_id: conversationId,
+      sender_id: botId,
+      content: aiContent,
+    });
+
+    if (proposedAt) {
+      await admin.from("appointments").insert({
+        client_id: conversation.client_id,
+        artisan_id: conversation.artisan_id,
+        scheduled_at: proposedAt.toISOString(),
+        proposed_by: botId,
+        status: "proposed",
+        is_simulation: true,
+      });
+    }
+
+    redirect(`/messages/${conversationId}`);
+  }
 
   // Notifie tous les autres participants (plus seulement "l'autre partie" :
   // une conversation peut désormais en compter plus de deux).
