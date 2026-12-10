@@ -117,7 +117,7 @@ export default async function HomePage() {
       {/* Hero plein écran : photo en fond, titre, simulateur et recherche
           réunis dans le même bloc, la première impression ne doit pas
           être coupée. */}
-      <section className="relative flex min-h-[80svh] flex-col overflow-hidden bg-white sm:min-h-[640px] lg:min-h-[720px]">
+      <section className="relative flex min-h-[86svh] flex-col overflow-hidden bg-white sm:min-h-[640px] lg:min-h-[720px]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/hero-elephants.jpg"
