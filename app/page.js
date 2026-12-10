@@ -12,14 +12,16 @@ import { getMarket } from "@/lib/market";
 // Texte du hero selon l'offre détectée (Côte d'Ivoire / diaspora, cf.
 // demande de Rose du 2026-12-08). Prévaut sur le contenu enregistré dans
 // "Contenu du site" côté admin, qui ne gère pas encore cette distinction.
+const HERO_SUBTITLE = "Des professionnels sélectionnés, chaque étape tracée.";
+
 const HERO_TEXT = {
   ci: {
-    title: "Construisez en Côte d'Ivoire, en toute sécurité, où que vous soyez dans le pays",
-    subtitle: "TCHolding-Immo vous connecte à des professionnels vérifiés partout en Côte d'Ivoire.",
+    title: "Construisez en Côte d'Ivoire, en toute sécurité",
+    subtitle: HERO_SUBTITLE,
   },
   diaspora: {
     title: "Construisez en Côte d'Ivoire, depuis l'étranger, en toute sécurité",
-    subtitle: "TCHolding-Immo connecte la diaspora à des professionnels vérifiés en Côte d'Ivoire.",
+    subtitle: HERO_SUBTITLE,
   },
 };
 
@@ -115,7 +117,7 @@ export default async function HomePage() {
       {/* Hero plein écran : photo en fond, titre, simulateur et recherche
           réunis dans le même bloc, la première impression ne doit pas
           être coupée. */}
-      <section className="relative flex min-h-[400px] flex-col overflow-hidden bg-white sm:min-h-[640px] lg:min-h-[720px]">
+      <section className="relative flex min-h-[380px] flex-col overflow-hidden bg-white sm:min-h-[600px] lg:min-h-[680px]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/hero-elephants.jpg"
@@ -127,86 +129,85 @@ export default async function HomePage() {
             d'écran (sur mobile, le cadrage resserré montre moins le ciel
             orangé que sur ordinateur). */}
         <div className="absolute inset-0 bg-orange-600/20 mix-blend-overlay" />
-        {/* Dégradé uniquement en haut (derrière le titre), qui s'estompe
-            avant d'arriver sur la carte du simulateur : pas de voile sur
-            toute la photo. */}
-        <div className="absolute inset-x-0 top-0 h-48 bg-gradient-to-b from-black/60 to-transparent sm:h-64 lg:h-72" />
+        {/* Voile sombre sur toute la photo (plus présent qu'un simple
+            dégradé en haut, cf. demande de Rose du 10/12/2026 : le hero
+            "frappait trop aux yeux", surtout sur téléphone, une fois le
+            contenu allégé). */}
+        <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/40 to-black/60" />
 
-        <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-8 px-4 py-8 text-white sm:gap-10 sm:py-14">
-          <div className="flex max-w-2xl gap-5">
-            <div className="mt-2 w-1 shrink-0 self-stretch rounded-full bg-brand" aria-hidden="true" />
+        <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-6 px-4 py-8 text-white sm:gap-8 sm:py-14">
+          <div className="flex max-w-2xl gap-4">
+            <div className="mt-1.5 w-1 shrink-0 self-stretch rounded-full bg-brand" aria-hidden="true" />
             <div>
-              <h1 className="font-heading text-4xl font-extrabold leading-[1.1] drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)] sm:text-5xl">
+              <h1 className="font-heading text-[1.65rem] font-extrabold leading-[1.15] drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)] sm:text-5xl">
                 {heroTitle}
               </h1>
-              <p className="mt-4 max-w-md text-base text-white/95 drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] sm:text-lg">
+              <p className="mt-2 max-w-md text-sm text-white/95 drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] sm:mt-4 sm:text-lg">
                 {heroSubtitle}
               </p>
             </div>
           </div>
 
+          {/* Un seul bouton pour lancer le simulateur, sans encadré ni
+              question au-dessus (demande de Rose du 10/12/2026 : la carte
+              surchargeait le hero, le bouton suffit). */}
           <ConstructionWizard />
 
-          {/* Bandeau de recherche, affiché après le simulateur (cf. demande
-              de Rose du 2026-12-08, qui est revenue sur l'ordre inverse). */}
-          <div className="w-full max-w-6xl">
-          <form
-            action="/artisans"
-            className="grid grid-cols-2 gap-px rounded-xl bg-brand shadow-xl sm:grid-cols-5"
-          >
-            {/* overflow-hidden a été retiré : il arrondissait joliment les
-                coins du bandeau, mais coupait aussi la liste déroulante des
-                villes qui dépasse par le bas. L'arrondi des coins extrêmes
-                est donc refait ici, cellule par cellule, plutôt que par un
-                clip global. Sur téléphone, le bandeau est sur deux colonnes
-                (2x2 + bouton pleine largeur) plutôt qu'empilé en 5 blocs. */}
-            <div className="rounded-tl-xl bg-white p-3 sm:rounded-l-xl sm:rounded-tr-none">
-              <label className="block text-[11px] font-semibold uppercase tracking-wide text-gray-400">Métier</label>
-              <select name="trade" defaultValue="" className="mt-0.5 w-full border-0 bg-transparent p-0 text-sm font-medium text-ink focus:outline-none">
-                <option value="">Tous</option>
-                {CONSTRUCTION_SERVICES.map((s) => (
-                  <option key={s} value={s}>{s}</option>
-                ))}
-              </select>
-            </div>
-            <div className="rounded-tr-xl bg-white p-3 sm:rounded-none">
-              <label className="block text-[11px] font-semibold uppercase tracking-wide text-gray-400">Type de bien</label>
-              <select name="house_type" defaultValue="" className="mt-0.5 w-full border-0 bg-transparent p-0 text-sm font-medium text-ink focus:outline-none">
-                <option value="">Tous</option>
-                {HOUSE_TYPES.map((t) => (
-                  <option key={t} value={t}>{t}</option>
-                ))}
-              </select>
-            </div>
-            <div className="bg-white p-3">
-              <label className="block text-[11px] font-semibold uppercase tracking-wide text-gray-400">Ville</label>
-              <CitySelect
-                cities={CI_CITIES}
-                name="city"
-                placeholder="Toutes"
-                inputClassName="mt-0.5 w-full border-0 bg-transparent p-0 text-sm font-medium text-ink focus:outline-none"
-              />
-            </div>
-            <div className="bg-white p-3">
-              <label className="block text-[11px] font-semibold uppercase tracking-wide text-gray-400">Recommandation</label>
-              <select name="recommendation" defaultValue="" className="mt-0.5 w-full border-0 bg-transparent p-0 text-sm font-medium text-ink focus:outline-none">
-                <option value="">Toute la liste</option>
-                {RECOMMENDATION_OPTIONS.map((r) => (
-                  <option key={r.value} value={r.value}>{r.label}</option>
-                ))}
-              </select>
-            </div>
-            <button
-              type="submit"
-              className="col-span-2 flex items-center justify-center gap-2 rounded-b-xl bg-brand p-4 text-sm font-bold text-white hover:bg-brand-dark sm:col-span-1 sm:rounded-r-xl sm:rounded-bl-none"
+          {/* Bandeau de recherche : un seul encadré blanc fin, les 4 champs
+              sur une ligne (demande de Rose du 10/12/2026 — l'ancienne
+              version en grille/2 rangées était trop épaisse). */}
+          <div className="w-full max-w-4xl">
+            <form
+              action="/artisans"
+              className="flex items-center divide-x divide-gray-200 overflow-x-auto rounded-full bg-white shadow-xl"
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                <circle cx="11" cy="11" r="8" />
-                <path d="m21 21-4.3-4.3" />
-              </svg>
-              Rechercher
-            </button>
-          </form>
+              <div className="min-w-0 flex-1 px-3 py-2 sm:px-4 sm:py-2.5">
+                <label className="hidden text-[9px] font-semibold uppercase tracking-wide text-gray-400 sm:block">Métier</label>
+                <select name="trade" defaultValue="" className="w-full truncate border-0 bg-transparent p-0 text-[11px] font-medium text-ink focus:outline-none sm:mt-0.5 sm:text-sm">
+                  <option value="">Métier</option>
+                  {CONSTRUCTION_SERVICES.map((s) => (
+                    <option key={s} value={s}>{s}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="min-w-0 flex-1 px-3 py-2 sm:px-4 sm:py-2.5">
+                <label className="hidden text-[9px] font-semibold uppercase tracking-wide text-gray-400 sm:block">Type de bien</label>
+                <select name="house_type" defaultValue="" className="w-full truncate border-0 bg-transparent p-0 text-[11px] font-medium text-ink focus:outline-none sm:mt-0.5 sm:text-sm">
+                  <option value="">Type de bien</option>
+                  {HOUSE_TYPES.map((t) => (
+                    <option key={t} value={t}>{t}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="min-w-0 flex-1 px-3 py-2 sm:px-4 sm:py-2.5">
+                <label className="hidden text-[9px] font-semibold uppercase tracking-wide text-gray-400 sm:block">Ville</label>
+                <CitySelect
+                  cities={CI_CITIES}
+                  name="city"
+                  placeholder="Ville"
+                  inputClassName="w-full truncate border-0 bg-transparent p-0 text-[11px] font-medium text-ink focus:outline-none sm:mt-0.5 sm:text-sm"
+                />
+              </div>
+              <div className="min-w-0 flex-1 px-3 py-2 sm:px-4 sm:py-2.5">
+                <label className="hidden text-[9px] font-semibold uppercase tracking-wide text-gray-400 sm:block">Recommandation</label>
+                <select name="recommendation" defaultValue="" className="w-full truncate border-0 bg-transparent p-0 text-[11px] font-medium text-ink focus:outline-none sm:mt-0.5 sm:text-sm">
+                  <option value="">Toute la liste</option>
+                  {RECOMMENDATION_OPTIONS.map((r) => (
+                    <option key={r.value} value={r.value}>{r.label}</option>
+                  ))}
+                </select>
+              </div>
+              <button
+                type="submit"
+                aria-label="Rechercher"
+                className="m-1 flex shrink-0 items-center justify-center rounded-full bg-brand p-2.5 text-white hover:bg-brand-dark"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.3-4.3" />
+                </svg>
+              </button>
+            </form>
           </div>
         </div>
       </section>
