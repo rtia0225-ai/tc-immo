@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import TrustBanner from "@/components/TrustBanner";
 import ConstructionWizard from "@/components/ConstructionWizard";
 import RevealOnScroll from "@/components/RevealOnScroll";
+import { NEW_PROFILE_REQUIREMENTS_SINCE } from "@/lib/profileCompletion";
 import { CI_CITIES, CONSTRUCTION_SERVICES, HOUSE_TYPES, RECOMMENDATION_OPTIONS } from "@/lib/constants";
 import CitySelect from "@/components/CitySelect";
 import { firstNameOnly, tradeLabel } from "@/lib/displayName";
@@ -75,9 +76,14 @@ export default async function HomePage() {
   // (demande de Rose du 2026-12-08, qui revient sur le choix du 2026-12-06).
   let artisansQuery = supabase
     .from("artisan_profiles")
-    .select(`id, trade, is_verified, years_experience, services, mobility_scope, profiles!inner ( full_name, city, avatar_url, approval_status, is_test_bot )`)
+    .select(`id, trade, is_verified, years_experience, services, mobility_scope, created_at, profile_requirements_met, profiles!inner ( full_name, city, avatar_url, approval_status, is_test_bot )`)
     .eq("is_suspended", false)
-    .eq("profiles.approval_status", "approved");
+    .eq("profiles.approval_status", "approved")
+    // Un profil créé à partir du 10/12/2026 doit avoir complété son profil
+    // (photo, description, photos de réalisations — cf.
+    // lib/profileCompletion.js) pour apparaître ici ; les professionnels
+    // déjà inscrits avant cette date ne sont jamais masqués rétroactivement.
+    .or(`created_at.lt.${NEW_PROFILE_REQUIREMENTS_SINCE},profile_requirements_met.eq.true`);
 
   if (!viewerIsTester) {
     artisansQuery = artisansQuery.eq("profiles.is_test_bot", false);

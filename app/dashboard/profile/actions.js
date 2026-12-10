@@ -6,6 +6,37 @@ import { revalidatePath } from "next/cache";
 import { containsPhoneNumber, containsEmailAddress, containsExternalPlatformMention } from "@/lib/phoneFilter";
 import { MAX_REALISATION_PHOTOS } from "@/lib/constants";
 import { SENSITIVE_PROFILE_DATA_DISABLED } from "@/lib/constants";
+import { computeProfileCompletionPoints, meetsMinimumRequirements, countWords } from "@/lib/profileCompletion";
+
+// Recalcule et enregistre les points de complétion (lib/profileCompletion.js)
+// après toute modification touchant la photo de profil, la description ou
+// les photos de réalisations. Centralisé ici pour rester cohérent entre
+// les quatre actions qui peuvent faire bouger ces points.
+async function recomputeCompletionPoints(supabase, artisanId) {
+  const [{ data: artisanRow }, { data: profileRow }, { count: photoCount }] = await Promise.all([
+    supabase.from("artisan_profiles").select("bio").eq("id", artisanId).maybeSingle(),
+    supabase.from("profiles").select("avatar_url").eq("id", artisanId).maybeSingle(),
+    supabase.from("artisan_photos").select("id", { count: "exact", head: true }).eq("artisan_id", artisanId),
+  ]);
+
+  // uploadAvatar est partagée avec les clients (pas de ligne artisan_profiles) :
+  // rien à recalculer dans ce cas.
+  if (!artisanRow) return;
+
+  const stats = {
+    hasAvatar: Boolean(profileRow?.avatar_url),
+    bioWordCount: countWords(artisanRow?.bio),
+    photoCount: photoCount || 0,
+  };
+
+  await supabase
+    .from("artisan_profiles")
+    .update({
+      profile_completion_points: computeProfileCompletionPoints(stats),
+      profile_requirements_met: meetsMinimumRequirements(stats),
+    })
+    .eq("id", artisanId);
+}
 
 // Enregistre la position GPS capturée une seule fois (comme un partage de
 // position WhatsApp), devient l'adresse fixe de l'artisan. Appelée
@@ -201,6 +232,8 @@ export async function updateArtisanProfile(formData) {
     redirect(`/dashboard/profile?error=${encodeURIComponent("Votre profil professionnel n'a pas pu être enregistré (" + (tradeError?.message || "mise à jour refusée") + ")")}`);
   }
 
+  await recomputeCompletionPoints(supabase, user.id);
+
   redirect("/dashboard/profile?success=1");
 }
 
@@ -237,6 +270,8 @@ export async function uploadAvatar(formData) {
   if (updateError || !updated || updated.length === 0) {
     redirect(`/dashboard/profile?error=${encodeURIComponent("La photo n'a pas pu être enregistrée sur votre profil (" + (updateError?.message || "mise à jour refusée") + ")")}`);
   }
+
+  await recomputeCompletionPoints(supabase, user.id);
 
   redirect("/dashboard/profile?success=1");
 }
@@ -320,6 +355,8 @@ export async function addArtisanPhoto(formData) {
     })
   );
 
+  await recomputeCompletionPoints(supabase, user.id);
+
   if (skipped > 0) {
     redirect(
       `/dashboard/profile?error=${encodeURIComponent(
@@ -345,6 +382,8 @@ export async function deleteArtisanPhoto(formData) {
     .delete()
     .eq("id", photoId)
     .eq("artisan_id", user.id);
+
+  await recomputeCompletionPoints(supabase, user.id);
 
   redirect("/dashboard/profile?success=1");
 }

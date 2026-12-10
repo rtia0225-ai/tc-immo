@@ -4,6 +4,7 @@ import { CI_CITIES, CONSTRUCTION_SERVICES, RECOMMENDATION_OPTIONS } from "@/lib/
 import CitySelect from "@/components/CitySelect";
 import MultiSelectDropdown from "@/components/MultiSelectDropdown";
 import { firstNameOnly, tradeLabel } from "@/lib/displayName";
+import { isNewProfile } from "@/lib/profileCompletion";
 
 export const metadata = {
   title: "Trouver un professionnel vérifié en Côte d'Ivoire",
@@ -69,6 +70,7 @@ export default async function ArtisansPage({ searchParams }) {
     .select(
       `id, trade, bio, years_experience, is_verified, pricing_info,
        services, projects_completed, mobility_scope, mobility_cities,
+       created_at, profile_completion_points, profile_requirements_met,
        profiles ( full_name, city, avatar_url, approval_status, is_test_bot )`
     )
     .eq("is_suspended", false)
@@ -77,9 +79,16 @@ export default async function ArtisansPage({ searchParams }) {
   // Les profils "professionnels de test" ne sont visibles que pour un
   // compte testeur connecté — jamais pour un vrai client ou un visiteur
   // non connecté (demande de Rose du 2026-12-08, qui revient sur le choix
-  // du 2026-12-06).
+  // du 2026-12-06). Un profil créé à partir du 10/12/2026 (système de
+  // points, cf. lib/profileCompletion.js) doit en plus avoir une photo de
+  // profil, une vraie description et au moins 2 photos de réalisations
+  // pour apparaître ici — les professionnels déjà inscrits avant cette
+  // date ne sont jamais masqués rétroactivement.
   let artisans = (allArtisans || []).filter(
-    (a) => a.profiles?.approval_status === "approved" && (viewerIsTester || !a.profiles?.is_test_bot)
+    (a) =>
+      a.profiles?.approval_status === "approved" &&
+      (viewerIsTester || !a.profiles?.is_test_bot) &&
+      (!isNewProfile(a.created_at) || a.profile_requirements_met)
   );
 
   artisans = artisans.filter((a) => {
@@ -100,8 +109,16 @@ export default async function ArtisansPage({ searchParams }) {
   }
 
   if (recommendation === "top3") {
+    // Trié par points de complétion de profil d'abord (demande de Rose du
+    // 10/12/2026 : un profil bien rempli — photo, description, photos de
+    // réalisations — a plus de chances d'être recommandé), ancienneté
+    // déclarée en départage.
     artisans = [...artisans]
-      .sort((a, b) => (b.years_experience || 0) - (a.years_experience || 0))
+      .sort(
+        (a, b) =>
+          (b.profile_completion_points || 0) - (a.profile_completion_points || 0) ||
+          (b.years_experience || 0) - (a.years_experience || 0)
+      )
       .slice(0, 3);
   }
 

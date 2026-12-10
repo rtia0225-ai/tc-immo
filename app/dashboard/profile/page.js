@@ -8,6 +8,8 @@ import DirectUploadForm from "@/components/DirectUploadForm";
 import TradeAndServices from "@/components/TradeAndServices";
 import CitySelect from "@/components/CitySelect";
 import CountryAndCitySelect from "@/components/CountryAndCitySelect";
+import ProfileCompletionIntro from "@/components/ProfileCompletionIntro";
+import { countWords, isNewProfile, getMissingRequirements } from "@/lib/profileCompletion";
 
 export default async function ProfileEditPage({ searchParams }) {
   const supabase = createClient();
@@ -111,14 +113,33 @@ export default async function ProfileEditPage({ searchParams }) {
   const selectedServices = artisan?.services || [];
   const selectedMobilityCities = artisan?.mobility_cities || [];
 
+  const completionStats = {
+    hasAvatar: Boolean(profile?.avatar_url),
+    bioWordCount: countWords(artisan?.bio),
+    photoCount: photos?.length || 0,
+  };
+  const missingRequirements = getMissingRequirements(completionStats);
+  const showMissingNotice = isNewProfile(artisan?.created_at) && missingRequirements.length > 0;
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
+      <ProfileCompletionIntro />
+
       <div className="flex items-center justify-between">
         <h1 className="font-heading text-2xl font-bold">Mon profil</h1>
-        <Link href="/dashboard/infos" className="text-sm font-medium text-brand hover:underline">
-          Voir mes infos →
-        </Link>
+        <div className="flex items-center gap-4">
+          <span className="text-xs font-bold text-brand">✨ {artisan?.profile_completion_points || 0} points</span>
+          <Link href="/dashboard/infos" className="text-sm font-medium text-brand hover:underline">
+            Voir mes infos →
+          </Link>
+        </div>
       </div>
+
+      {showMissingNotice && (
+        <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
+          Profil pas encore visible aux clients : ajoutez {missingRequirements.join(", ")}.
+        </p>
+      )}
       <Link
         href={`/artisans/${user.id}`}
         target="_blank"
