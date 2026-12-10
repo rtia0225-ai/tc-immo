@@ -112,16 +112,19 @@ export default function ConstructionWizard() {
 
   if (!started) {
     return (
-      <div className="mx-auto flex max-w-xs items-center gap-3 rounded-xl border border-white/30 bg-black/30 px-4 py-2.5 shadow-2xl backdrop-blur-md">
-        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/15">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-white">
+      <div className="mx-auto max-w-xs rounded-xl border border-white/30 bg-black/30 px-5 py-3 text-center shadow-2xl backdrop-blur-md">
+        <div className="mx-auto flex items-center justify-center gap-2">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0 text-white">
             <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0 0 12 3Z" />
           </svg>
+          <h2 className="font-heading whitespace-nowrap text-sm font-bold text-white">
+            Vous ne savez pas par où commencer ?
+          </h2>
         </div>
         <button
           type="button"
           onClick={() => setStarted(true)}
-          className="font-heading whitespace-nowrap rounded-lg bg-forest px-4 py-1.5 text-sm font-bold text-white hover:bg-forest-dark"
+          className="font-heading mt-2 rounded-lg bg-forest px-5 py-1.5 text-sm font-bold text-white hover:bg-forest-dark"
         >
           Trouver ma démarche
         </button>
