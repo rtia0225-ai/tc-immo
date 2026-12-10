@@ -74,6 +74,7 @@ export default async function ArtisansPage({ searchParams }) {
        profiles ( full_name, city, avatar_url, approval_status, is_test_bot )`
     )
     .eq("is_suspended", false)
+    .order("is_featured", { ascending: false })
     .order("is_verified", { ascending: false });
 
   // Les profils "professionnels de test" ne sont visibles que pour un
@@ -200,7 +201,7 @@ export default async function ArtisansPage({ searchParams }) {
         <div className="mt-6 flex items-center justify-between">
           <p className="text-sm text-gray-500">{resultCountLabel}</p>
           <p className="text-sm text-gray-500">
-            Tri : <span className="font-bold text-brand">Certifiés en premier</span>
+            Tri : <span className="font-bold text-brand">Mis en avant, puis certifiés en premier</span>
           </p>
         </div>
 
