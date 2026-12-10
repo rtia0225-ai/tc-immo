@@ -110,16 +110,15 @@ export default function ConstructionWizard() {
     setStarted(false);
   };
 
-  // Question + ampoule au-dessus du bouton, sans encadré (demande de
-  // Rose du 10/12/2026 : elle revient sur la suppression de la question
-  // faite plus tôt dans la journée, mais sans remettre la carte).
+  // Petit cadre semi-transparent, ampoule au-dessus de la question
+  // (demande de Rose du 10/12/2026 : elle remet le cadre, en petit).
   if (!started) {
     return (
-      <div className="flex flex-col items-center gap-2.5 text-center">
-        <p className="font-heading flex items-center gap-1.5 text-sm font-semibold text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0">
-            <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0 0 12 3Z" />
-          </svg>
+      <div className="mx-auto flex max-w-xs flex-col items-center gap-2.5 rounded-xl border border-white/30 bg-black/30 px-5 py-4 text-center shadow-2xl backdrop-blur-md">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0 text-white">
+          <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0 0 12 3Z" />
+        </svg>
+        <p className="font-heading text-sm font-semibold text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]">
           Vous ne savez pas par où commencer ?
         </p>
         <button
