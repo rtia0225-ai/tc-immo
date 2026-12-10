@@ -259,6 +259,9 @@ export default async function ProfileEditPage({ searchParams }) {
                 placeholder="ex : Maçon depuis 8 ans, j'ai dirigé la construction de 12 villas à Abidjan et Bingerville, dont une maison à étage de 180m². Je travaille avec une équipe de 4 personnes et je livre toujours dans les délais convenus avec le client..."
                 className="w-full rounded-lg border border-gray-300 p-2"
               />
+              <p className="mt-1 text-xs text-gray-500">
+                Au moins un petit paragraphe (pas de description trop courte comme « maçon sérieux »).
+              </p>
             </div>
 
             <div>

@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { ensureProfile } from "@/lib/ensureProfile";
 import { toAuthIdentity } from "@/lib/authIdentity";
 import { containsPhoneNumber, containsEmailAddress, containsExternalPlatformMention } from "@/lib/phoneFilter";
+import { countWords, MIN_BIO_WORDS } from "@/lib/profileCompletion";
 
 export async function signup(formData) {
   const supabase = createClient();
@@ -111,6 +112,19 @@ export async function signup(formData) {
     redirect(
       `/auth/signup?${qs.toString()}&error=${encodeURIComponent(
         "Votre description ou votre tarification mentionne un réseau social, une appli externe, ou le nom d'une entreprise/cabinet. Retirez cette mention : les échanges doivent rester sur la plateforme."
+      )}`
+    );
+  }
+
+  // Description minimale obligatoire (demande de Rose du 10/12/2026) :
+  // pas de description vide, trop courte ou qui ne dit rien ("ok", "bon
+  // maçon"...). Un petit paragraphe minimum, sur le modèle de l'exemple
+  // affiché dans le formulaire.
+  if (role === "artisan" && countWords(bio) < MIN_BIO_WORDS) {
+    const qs = new URLSearchParams({ role, ...(redirectTo ? { redirect: redirectTo } : {}) });
+    redirect(
+      `/auth/signup?${qs.toString()}&error=${encodeURIComponent(
+        `Votre description est trop courte (au moins ${MIN_BIO_WORDS} mots) : décrivez votre expérience et ce qui vous distingue, comme dans l'exemple affiché.`
       )}`
     );
   }

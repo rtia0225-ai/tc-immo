@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { containsPhoneNumber, containsEmailAddress, containsExternalPlatformMention } from "@/lib/phoneFilter";
 import { MAX_REALISATION_PHOTOS } from "@/lib/constants";
 import { SENSITIVE_PROFILE_DATA_DISABLED } from "@/lib/constants";
-import { computeProfileCompletionPoints, meetsMinimumRequirements, countWords } from "@/lib/profileCompletion";
+import { computeProfileCompletionPoints, meetsMinimumRequirements, countWords, MIN_BIO_WORDS } from "@/lib/profileCompletion";
 
 // Recalcule et enregistre les points de complétion (lib/profileCompletion.js)
 // après toute modification touchant la photo de profil, la description ou
@@ -210,6 +210,18 @@ export async function updateArtisanProfile(formData) {
     redirect(
       `/dashboard/profile?error=${encodeURIComponent(
         "Votre description ou votre tarification mentionne un réseau social, une appli externe, ou le nom d'une entreprise/cabinet. Retirez cette mention : les échanges doivent rester sur la plateforme."
+      )}`
+    );
+  }
+
+  // Description minimale obligatoire (demande de Rose du 10/12/2026) :
+  // pas de description vide, trop courte ou qui ne dit rien. Un petit
+  // paragraphe minimum, sur le modèle de l'exemple affiché dans le
+  // formulaire.
+  if (countWords(bio) < MIN_BIO_WORDS) {
+    redirect(
+      `/dashboard/profile?error=${encodeURIComponent(
+        `Votre description est trop courte (au moins ${MIN_BIO_WORDS} mots) : décrivez votre expérience et ce qui vous distingue, comme dans l'exemple affiché.`
       )}`
     );
   }
