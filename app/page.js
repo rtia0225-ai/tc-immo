@@ -139,7 +139,7 @@ export default async function HomePage() {
           <div className="flex max-w-2xl gap-4">
             <div className="mt-1.5 w-1 shrink-0 self-stretch rounded-full bg-brand" aria-hidden="true" />
             <div>
-              <h1 className="font-heading text-[1.8rem] font-extrabold leading-[1.15] drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)] sm:text-5xl">
+              <h1 className="font-heading text-[1.4rem] font-extrabold leading-[1.2] drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)] sm:text-5xl">
                 {heroTitle}
               </h1>
               <p className="mt-3 max-w-md text-sm text-white/95 drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] sm:mt-4 sm:text-lg">
