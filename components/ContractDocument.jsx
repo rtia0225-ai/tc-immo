@@ -6,6 +6,13 @@
 // Reprend les règles de mise en forme du skill contrat-pro-tcholding-immo.
 // Propre aux contrats professionnels (architecte/ingénieur/chef de
 // chantier) : le NDA et le contrat tripartite restent sur NdaDocument.
+function renderInlineBold(line, keyPrefix) {
+  const parts = line.split(/\*\*(.+?)\*\*/g);
+  return parts.map((part, i) =>
+    i % 2 === 1 ? <strong key={`${keyPrefix}-${i}`}>{part}</strong> : <span key={`${keyPrefix}-${i}`}>{part}</span>
+  );
+}
+
 function ContractParagraph({ text }) {
   const trimmed = text.trim();
   const fullMatch = trimmed.match(/^\*\*(.+)\*\*$/);
@@ -31,6 +38,29 @@ function ContractParagraph({ text }) {
     // Sous-titre métier, seule ligne en gras restante (ex: "Architecte —
     // Plateforme TCHolding-Immo").
     return <p className="text-center text-sm text-gray-500">{fullBold}</p>;
+  }
+
+  // Liste à tirets : lignes "- élément" à l'intérieur d'un même paragraphe
+  // (ex. pièces exigées à l'inscription) — rendue en <ul>, pas en bloc dense.
+  const lines = text.split("\n");
+  const hasList = lines.some((l) => l.trim().startsWith("- "));
+  if (hasList) {
+    const introLines = lines.filter((l) => l.trim() && !l.trim().startsWith("- "));
+    const items = lines.filter((l) => l.trim().startsWith("- "));
+    return (
+      <>
+        {introLines.map((l, i) => (
+          <p key={`intro-${i}`} className="mt-3 text-justify text-[13px] leading-[1.7] text-ink first:mt-0">
+            {renderInlineBold(l.trim(), `intro-${i}`)}
+          </p>
+        ))}
+        <ul className="mt-1 list-disc space-y-1 pl-5 text-[13px] leading-[1.6] text-ink">
+          {items.map((l, i) => (
+            <li key={`item-${i}`}>{renderInlineBold(l.trim().replace(/^- /, ""), `item-${i}`)}</li>
+          ))}
+        </ul>
+      </>
+    );
   }
 
   const parts = text.split(/\*\*(.+?)\*\*/g);
