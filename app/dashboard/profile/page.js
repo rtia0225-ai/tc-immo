@@ -119,11 +119,6 @@ export default async function ProfileEditPage({ searchParams }) {
           Voir mes infos →
         </Link>
       </div>
-      <p className="mt-1 text-sm text-gray-500">
-        C'est ce que voit un client qui consulte votre fiche. Vos informations personnelles (nom, téléphone, adresse, pièce d'identité...) se trouvent dans{" "}
-        <Link href="/dashboard/infos" className="font-medium text-brand hover:underline">Mes infos</Link>.
-      </p>
-
       <Link
         href={`/artisans/${user.id}`}
         target="_blank"

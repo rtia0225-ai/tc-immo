@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { updatePersonalInfo, updateProfessionalNumbers } from "../profile/actions";
 import { uploadIdDocument, uploadProfessionalOrderDocument, uploadInsuranceDocument } from "@/lib/idDocumentActions";
-import { CI_CITIES, ID_DOCUMENT_TYPES, SENSITIVE_PROFILE_DATA_DISABLED } from "@/lib/constants";
+import { CI_CITIES, ID_DOCUMENT_TYPES, SENSITIVE_PROFILE_DATA_DISABLED, EMERGENCY_CONTACT_TRADES } from "@/lib/constants";
 import ShareLocationButton from "@/components/ShareLocationButton";
 import FileInputButton from "@/components/FileInputButton";
 import DirectDocumentUploadForm from "@/components/DirectDocumentUploadForm";
@@ -52,6 +52,11 @@ export default async function PersonalInfoPage({ searchParams }) {
     idDocumentSignedUrl = data?.signedUrl || null;
   }
 
+  // Seuls les chefs de chantier (sur le terrain) ont besoin de donner le
+  // contact d'un proche ; pas les architectes ni les ingénieurs. Même
+  // règle qu'à l'inscription (components/ArtisanRegistrationExtras.jsx).
+  const needsEmergencyContact = EMERGENCY_CONTACT_TRADES.includes(artisan?.trade);
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
       <div className="flex items-center justify-between">
@@ -60,11 +65,6 @@ export default async function PersonalInfoPage({ searchParams }) {
           Voir mon profil →
         </Link>
       </div>
-      <p className="mt-1 text-sm text-gray-500">
-        Vos informations personnelles, jamais visibles par un client. Ce que voit un client se trouve dans{" "}
-        <Link href="/dashboard/profile" className="font-medium text-brand hover:underline">Mon profil</Link>.
-      </p>
-
       {searchParams?.success && (
         <p className="mt-4 rounded-lg bg-forest-light p-3 text-sm text-forest">Enregistré.</p>
       )}
@@ -252,28 +252,30 @@ export default async function PersonalInfoPage({ searchParams }) {
           />
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className="mb-1 block text-sm font-medium">Contact d'un proche (privé)</label>
-            <input
-              name="emergencyContactName"
-              defaultValue={profile?.emergency_contact_name || ""}
-              required
-              placeholder="Nom complet"
-              className="w-full rounded-lg border border-gray-300 p-2"
-            />
+        {needsEmergencyContact && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-sm font-medium">Contact d'un proche (privé)</label>
+              <input
+                name="emergencyContactName"
+                defaultValue={profile?.emergency_contact_name || ""}
+                required
+                placeholder="Nom complet"
+                className="w-full rounded-lg border border-gray-300 p-2"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-sm font-medium">Téléphone du proche (privé)</label>
+              <input
+                name="emergencyContactPhone"
+                defaultValue={profile?.emergency_contact_phone || ""}
+                required
+                placeholder="Téléphone"
+                className="w-full rounded-lg border border-gray-300 p-2"
+              />
+            </div>
           </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium">Téléphone du proche (privé)</label>
-            <input
-              name="emergencyContactPhone"
-              defaultValue={profile?.emergency_contact_phone || ""}
-              required
-              placeholder="Téléphone"
-              className="w-full rounded-lg border border-gray-300 p-2"
-            />
-          </div>
-        </div>
+        )}
 
         <div>
           <label className="mb-1 block text-sm font-medium">Ville de base</label>
@@ -294,7 +296,7 @@ export default async function PersonalInfoPage({ searchParams }) {
         </div>
 
         <div className="border-t border-gray-100 pt-4">
-          <label className="mb-2 block text-sm font-medium">Adresse exacte (privée)</label>
+          <label className="mb-2 block text-sm font-medium">Adresse (privée)</label>
           <input
             name="homeAddressText"
             defaultValue={profile?.home_address_text || ""}
