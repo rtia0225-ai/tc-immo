@@ -110,18 +110,29 @@ export default function ConstructionWizard() {
     setStarted(false);
   };
 
-  // Un seul bouton, sans encadré ni question au-dessus (demande de Rose
-  // du 10/12/2026, qui revient sur la carte mise en place plus tôt dans
-  // la journée : trop chargé pour le hero).
+  // Question + ampoule au-dessus du bouton, sans encadré (demande de
+  // Rose du 10/12/2026 : elle revient sur la suppression de la question
+  // faite plus tôt dans la journée, mais sans remettre la carte).
   if (!started) {
     return (
-      <button
-        type="button"
-        onClick={() => setStarted(true)}
-        className="font-heading rounded-full bg-forest px-6 py-2.5 text-sm font-bold text-white shadow-xl hover:bg-forest-dark"
-      >
-        Trouver ma démarche
-      </button>
+      <div className="flex flex-col items-center gap-2.5 text-center">
+        <p className="font-heading flex items-center gap-1.5 text-sm font-semibold text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0">
+            <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0 0 12 3Z" />
+          </svg>
+          Vous ne savez pas par où commencer ?
+        </p>
+        <button
+          type="button"
+          onClick={() => setStarted(true)}
+          className="font-heading flex items-center gap-2 rounded-full bg-forest px-6 py-2.5 text-sm font-bold text-white shadow-xl hover:bg-forest-dark"
+        >
+          Trouver ma démarche
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+            <path d="M5 12h14M13 6l6 6-6 6" />
+          </svg>
+        </button>
+      </div>
     );
   }
 

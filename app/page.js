@@ -117,7 +117,7 @@ export default async function HomePage() {
       {/* Hero plein écran : photo en fond, titre, simulateur et recherche
           réunis dans le même bloc, la première impression ne doit pas
           être coupée. */}
-      <section className="relative flex min-h-[100svh] flex-col overflow-hidden bg-white sm:min-h-[640px] lg:min-h-[720px]">
+      <section className="relative flex min-h-[90svh] flex-col overflow-hidden bg-white sm:min-h-[640px] lg:min-h-[720px]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/hero-elephants.jpg"
@@ -135,33 +135,31 @@ export default async function HomePage() {
             contenu allégé). */}
         <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/40 to-black/60" />
 
-        <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-10 px-4 py-8 text-white sm:gap-8 sm:py-14">
+        <div className="relative z-10 flex flex-1 flex-col items-center justify-between px-4 py-10 text-white sm:justify-center sm:gap-8 sm:py-14">
           <div className="flex max-w-2xl gap-4">
             <div className="mt-1.5 w-1 shrink-0 self-stretch rounded-full bg-brand" aria-hidden="true" />
             <div>
               <h1 className="font-heading text-[1.65rem] font-extrabold leading-[1.15] drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)] sm:text-5xl">
                 {heroTitle}
               </h1>
-              <p className="mt-2 max-w-md text-sm text-white/95 drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] sm:mt-4 sm:text-lg">
+              <p className="mt-3 max-w-md text-sm text-white/95 drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] sm:mt-4 sm:text-lg">
                 {heroSubtitle}
               </p>
             </div>
           </div>
 
-          {/* Un seul bouton pour lancer le simulateur, sans encadré ni
-              question au-dessus (demande de Rose du 10/12/2026 : la carte
-              surchargeait le hero, le bouton suffit). Espacé du sous-titre
-              et de la barre de recherche (gap-10 du conteneur parent) pour
-              laisser respirer. */}
+          {/* Bouton + question au-dessus, positionné au milieu de l'espace
+              restant grâce à justify-between sur le conteneur parent
+              (demande de Rose du 10/12/2026). */}
           <ConstructionWizard />
 
-          {/* Bandeau de recherche : un seul encadré blanc fin, les 4 champs
-              sur une ligne (demande de Rose du 10/12/2026 — l'ancienne
-              version en grille/2 rangées était trop épaisse). */}
+          {/* Bandeau de recherche : un seul encadré blanc carré (pas
+              arrondi), les 4 champs sur une ligne, un peu plus bas
+              (demande de Rose du 10/12/2026). */}
           <div className="w-full max-w-4xl">
             <form
               action="/artisans"
-              className="flex items-center divide-x divide-gray-200 overflow-x-auto rounded-full bg-white shadow-xl"
+              className="flex items-center divide-x divide-gray-200 overflow-x-auto bg-white shadow-xl"
             >
               <div className="min-w-0 flex-1 px-3 py-1.5 sm:px-4 sm:py-2.5">
                 <label className="block truncate text-[8px] font-semibold uppercase tracking-wide text-gray-400 sm:text-[11px]">Métier</label>
@@ -202,7 +200,7 @@ export default async function HomePage() {
               <button
                 type="submit"
                 aria-label="Rechercher"
-                className="m-1 flex shrink-0 items-center justify-center rounded-full bg-brand p-2.5 text-white hover:bg-brand-dark"
+                className="m-1 flex shrink-0 items-center justify-center bg-brand p-2.5 text-white hover:bg-brand-dark"
               >
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                   <circle cx="11" cy="11" r="8" />
