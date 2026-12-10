@@ -20,7 +20,7 @@ const HERO_TEXT = {
     subtitle: HERO_SUBTITLE,
   },
   diaspora: {
-    title: "Construisez en Côte d'Ivoire, depuis l'étranger, en toute sécurité",
+    title: "Construisons en Côte d'Ivoire depuis l'étranger de manière sécurisée",
     subtitle: HERO_SUBTITLE,
   },
 };
