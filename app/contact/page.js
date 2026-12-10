@@ -41,7 +41,7 @@ export default function ContactPage() {
           </svg>
         </div>
         <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-gray-400">Téléphone (pour l&apos;onboarding)</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-gray-400">Téléphone</p>
           <p className="font-heading font-bold text-ink">{PHONE_DISPLAY}</p>
         </div>
       </a>
