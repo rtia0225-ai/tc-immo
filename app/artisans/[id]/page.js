@@ -73,7 +73,7 @@ export default async function ArtisanProfilePage({ params }) {
   const { data: artisan } = await supabase
     .from("artisan_profiles")
     .select(
-      `id, trade, bio, years_experience, is_verified, pricing_info,
+      `id, trade, bio, years_experience, is_verified, is_featured, pricing_info,
        services, projects_completed, mobility_scope, mobility_cities,
        is_suspended, recruited_by_technician_id,
        profiles ( full_name, city, avatar_url, approval_status, is_test_bot ),
@@ -236,6 +236,16 @@ export default async function ArtisanProfilePage({ params }) {
             {artisan.is_verified && (
               <span className="inline-flex items-center rounded-full bg-gold px-2.5 py-1 text-xs font-bold">
                 Profil vérifié
+              </span>
+            )}
+            {artisan.is_featured && (
+              <span
+                className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/15 text-gold"
+                title="Profil mis en avant"
+              >
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 2.5l2.9 6.1 6.6.7-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.2 1.3-6.6-4.9-4.6 6.6-.7L12 2.5z" />
+                </svg>
               </span>
             )}
           </div>

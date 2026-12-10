@@ -68,7 +68,7 @@ export default async function ArtisansPage({ searchParams }) {
   const { data: allArtisans } = await supabase
     .from("artisan_profiles")
     .select(
-      `id, trade, bio, years_experience, is_verified, pricing_info,
+      `id, trade, bio, years_experience, is_verified, is_featured, pricing_info,
        services, projects_completed, mobility_scope, mobility_cities,
        created_at, profile_completion_points, profile_requirements_met,
        profiles ( full_name, city, avatar_url, approval_status, is_test_bot )`
@@ -109,13 +109,15 @@ export default async function ArtisansPage({ searchParams }) {
   }
 
   if (recommendation === "top3") {
-    // Trié par points de complétion de profil d'abord (demande de Rose du
-    // 10/12/2026 : un profil bien rempli — photo, description, photos de
+    // Trié par mise en avant manuelle d'abord (is_featured, cf. badge
+    // étoile — demande de Rose du 10/12/2026), puis points de complétion
+    // de profil (un profil bien rempli — photo, description, photos de
     // réalisations — a plus de chances d'être recommandé), ancienneté
     // déclarée en départage.
     artisans = [...artisans]
       .sort(
         (a, b) =>
+          (b.is_featured ? 1 : 0) - (a.is_featured ? 1 : 0) ||
           (b.profile_completion_points || 0) - (a.profile_completion_points || 0) ||
           (b.years_experience || 0) - (a.years_experience || 0)
       )
@@ -234,6 +236,16 @@ export default async function ArtisansPage({ searchParams }) {
                       <span className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-white text-brand">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
                           <path d="M20 6 9 17l-5-5" />
+                        </svg>
+                      </span>
+                    )}
+                    {a.is_featured && (
+                      <span
+                        className="absolute left-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-white text-gold"
+                        title="Profil mis en avant"
+                      >
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+                          <path d="M12 2.5l2.9 6.1 6.6.7-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.2 1.3-6.6-4.9-4.6 6.6-.7L12 2.5z" />
                         </svg>
                       </span>
                     )}
