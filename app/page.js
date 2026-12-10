@@ -117,7 +117,7 @@ export default async function HomePage() {
       {/* Hero plein écran : photo en fond, titre, simulateur et recherche
           réunis dans le même bloc, la première impression ne doit pas
           être coupée. */}
-      <section className="relative flex min-h-[380px] flex-col overflow-hidden bg-white sm:min-h-[600px] lg:min-h-[680px]">
+      <section className="relative flex min-h-[100svh] flex-col overflow-hidden bg-white sm:min-h-[640px] lg:min-h-[720px]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/hero-elephants.jpg"
@@ -135,7 +135,7 @@ export default async function HomePage() {
             contenu allégé). */}
         <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/40 to-black/60" />
 
-        <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-6 px-4 py-8 text-white sm:gap-8 sm:py-14">
+        <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-10 px-4 py-8 text-white sm:gap-8 sm:py-14">
           <div className="flex max-w-2xl gap-4">
             <div className="mt-1.5 w-1 shrink-0 self-stretch rounded-full bg-brand" aria-hidden="true" />
             <div>
@@ -150,7 +150,9 @@ export default async function HomePage() {
 
           {/* Un seul bouton pour lancer le simulateur, sans encadré ni
               question au-dessus (demande de Rose du 10/12/2026 : la carte
-              surchargeait le hero, le bouton suffit). */}
+              surchargeait le hero, le bouton suffit). Espacé du sous-titre
+              et de la barre de recherche (gap-10 du conteneur parent) pour
+              laisser respirer. */}
           <ConstructionWizard />
 
           {/* Bandeau de recherche : un seul encadré blanc fin, les 4 champs
@@ -161,35 +163,35 @@ export default async function HomePage() {
               action="/artisans"
               className="flex items-center divide-x divide-gray-200 overflow-x-auto rounded-full bg-white shadow-xl"
             >
-              <div className="min-w-0 flex-1 px-3 py-2 sm:px-4 sm:py-2.5">
-                <label className="hidden text-[9px] font-semibold uppercase tracking-wide text-gray-400 sm:block">Métier</label>
+              <div className="min-w-0 flex-1 px-3 py-1.5 sm:px-4 sm:py-2.5">
+                <label className="block truncate text-[8px] font-semibold uppercase tracking-wide text-gray-400 sm:text-[11px]">Métier</label>
                 <select name="trade" defaultValue="" className="w-full truncate border-0 bg-transparent p-0 text-[11px] font-medium text-ink focus:outline-none sm:mt-0.5 sm:text-sm">
-                  <option value="">Métier</option>
+                  <option value="">Tous</option>
                   {CONSTRUCTION_SERVICES.map((s) => (
                     <option key={s} value={s}>{s}</option>
                   ))}
                 </select>
               </div>
-              <div className="min-w-0 flex-1 px-3 py-2 sm:px-4 sm:py-2.5">
-                <label className="hidden text-[9px] font-semibold uppercase tracking-wide text-gray-400 sm:block">Type de bien</label>
+              <div className="min-w-0 flex-1 px-3 py-1.5 sm:px-4 sm:py-2.5">
+                <label className="block truncate text-[8px] font-semibold uppercase tracking-wide text-gray-400 sm:text-[11px]">Type de bien</label>
                 <select name="house_type" defaultValue="" className="w-full truncate border-0 bg-transparent p-0 text-[11px] font-medium text-ink focus:outline-none sm:mt-0.5 sm:text-sm">
-                  <option value="">Type de bien</option>
+                  <option value="">Tous</option>
                   {HOUSE_TYPES.map((t) => (
                     <option key={t} value={t}>{t}</option>
                   ))}
                 </select>
               </div>
-              <div className="min-w-0 flex-1 px-3 py-2 sm:px-4 sm:py-2.5">
-                <label className="hidden text-[9px] font-semibold uppercase tracking-wide text-gray-400 sm:block">Ville</label>
+              <div className="min-w-0 flex-1 px-3 py-1.5 sm:px-4 sm:py-2.5">
+                <label className="block truncate text-[8px] font-semibold uppercase tracking-wide text-gray-400 sm:text-[11px]">Ville</label>
                 <CitySelect
                   cities={CI_CITIES}
                   name="city"
-                  placeholder="Ville"
+                  placeholder="Toutes"
                   inputClassName="w-full truncate border-0 bg-transparent p-0 text-[11px] font-medium text-ink focus:outline-none sm:mt-0.5 sm:text-sm"
                 />
               </div>
-              <div className="min-w-0 flex-1 px-3 py-2 sm:px-4 sm:py-2.5">
-                <label className="hidden text-[9px] font-semibold uppercase tracking-wide text-gray-400 sm:block">Recommandation</label>
+              <div className="min-w-0 flex-1 px-3 py-1.5 sm:px-4 sm:py-2.5">
+                <label className="block truncate text-[8px] font-semibold uppercase tracking-wide text-gray-400 sm:text-[11px]">Recommandation</label>
                 <select name="recommendation" defaultValue="" className="w-full truncate border-0 bg-transparent p-0 text-[11px] font-medium text-ink focus:outline-none sm:mt-0.5 sm:text-sm">
                   <option value="">Toute la liste</option>
                   {RECOMMENDATION_OPTIONS.map((r) => (
