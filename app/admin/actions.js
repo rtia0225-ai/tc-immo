@@ -69,13 +69,14 @@ export async function toggleSuspended(formData) {
 
   const artisanId = formData.get("artisanId");
   const isSuspended = formData.get("isSuspended") === "true";
+  const returnTo = formData.get("returnTo") || `/admin/artisans/${artisanId}`;
 
   await supabase
     .from("artisan_profiles")
     .update({ is_suspended: !isSuspended })
     .eq("id", artisanId);
 
-  redirect(`/admin/artisans/${artisanId}`);
+  redirect(returnTo);
 }
 
 // Approuve un compte en attente (client ou artisan), jusqu'au lancement
