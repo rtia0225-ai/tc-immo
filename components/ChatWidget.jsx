@@ -1,11 +1,15 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 
 const WELCOME_MESSAGE = {
   role: "assistant",
   content: "Bonjour ! Je suis là pour répondre à vos questions sur TCHolding-Immo (recherche d'un professionnel, paiement sécurisé, suivi de chantier...). Comment puis-je vous aider ?",
 };
+
+const POSITION_STORAGE_KEY = "tcimmo_chat_widget_pos";
+const BUTTON_SIZE = 44; // px (h-11 w-11)
+const EDGE_MARGIN = 12;
 
 export default function ChatWidget() {
   const [open, setOpen] = useState(false);
@@ -14,11 +18,99 @@ export default function ChatWidget() {
   const [loading, setLoading] = useState(false);
   const scrollRef = useRef(null);
 
+  // Position du bouton flottant, en pixels depuis le coin haut-gauche de
+  // l'écran. Déplaçable à la souris/au doigt (demande de Rose du
+  // 10/12/2026 : le bouton gênait sa vue sur certains écrans, elle veut
+  // pouvoir le mettre où elle veut), et mémorisé par navigateur via
+  // localStorage pour rester là où elle l'a laissé.
+  const [pos, setPos] = useState(null);
+  const dragRef = useRef({ dragging: false, moved: false, offsetX: 0, offsetY: 0 });
+
+  useEffect(() => {
+    let initial = null;
+    try {
+      const saved = window.localStorage.getItem(POSITION_STORAGE_KEY);
+      if (saved) initial = JSON.parse(saved);
+    } catch {
+      // ignore
+    }
+    if (!initial || typeof initial.x !== "number" || typeof initial.y !== "number") {
+      initial = {
+        x: window.innerWidth - BUTTON_SIZE - EDGE_MARGIN - 8,
+        y: window.innerHeight - BUTTON_SIZE - EDGE_MARGIN - 8,
+      };
+    }
+    setPos(clampToViewport(initial));
+  }, []);
+
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages, open]);
+
+  function clampToViewport(p) {
+    const maxX = window.innerWidth - BUTTON_SIZE - EDGE_MARGIN;
+    const maxY = window.innerHeight - BUTTON_SIZE - EDGE_MARGIN;
+    return {
+      x: Math.min(Math.max(p.x, EDGE_MARGIN), Math.max(maxX, EDGE_MARGIN)),
+      y: Math.min(Math.max(p.y, EDGE_MARGIN), Math.max(maxY, EDGE_MARGIN)),
+    };
+  }
+
+  const handlePointerDown = (e) => {
+    if (!pos) return;
+    dragRef.current = {
+      dragging: true,
+      moved: false,
+      offsetX: e.clientX - pos.x,
+      offsetY: e.clientY - pos.y,
+    };
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  };
+
+  const handlePointerMove = useCallback((e) => {
+    if (!dragRef.current.dragging) return;
+    const next = clampToViewport({
+      x: e.clientX - dragRef.current.offsetX,
+      y: e.clientY - dragRef.current.offsetY,
+    });
+    dragRef.current.moved = true;
+    setPos(next);
+  }, []);
+
+  const handlePointerUp = useCallback(() => {
+    if (!dragRef.current.dragging) return;
+    dragRef.current.dragging = false;
+    setPos((current) => {
+      if (current) {
+        try {
+          window.localStorage.setItem(POSITION_STORAGE_KEY, JSON.stringify(current));
+        } catch {
+          // ignore
+        }
+      }
+      return current;
+    });
+  }, []);
+
+  useEffect(() => {
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerup", handlePointerUp);
+    return () => {
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", handlePointerUp);
+    };
+  }, [handlePointerMove, handlePointerUp]);
+
+  const handleToggleClick = () => {
+    // Un clic qui a bougé le bouton (glisser) ne doit pas l'ouvrir/fermer.
+    if (dragRef.current.moved) {
+      dragRef.current.moved = false;
+      return;
+    }
+    setOpen((v) => !v);
+  };
 
   const sendMessage = async (e) => {
     e.preventDefault();
@@ -55,10 +147,25 @@ export default function ChatWidget() {
     }
   };
 
+  if (!pos) return null;
+
+  // La fenêtre de discussion s'ouvre du côté de l'écran où il reste le
+  // plus de place, pour ne jamais déborder si le bouton a été posé près
+  // d'un bord.
+  const openUpward = pos.y > window.innerHeight / 2;
+  const openLeftward = pos.x > window.innerWidth / 2;
+
   return (
-    <div className="fixed bottom-5 right-5 z-40">
+    <div
+      className="fixed z-40"
+      style={{ left: pos.x, top: pos.y, width: BUTTON_SIZE, height: BUTTON_SIZE }}
+    >
       {open && (
-        <div className="mb-3 flex h-[28rem] w-80 flex-col overflow-hidden rounded-lg bg-white shadow-xl">
+        <div
+          className={`absolute flex h-[28rem] w-80 max-w-[90vw] flex-col overflow-hidden rounded-lg bg-white shadow-xl ${
+            openUpward ? "bottom-full mb-3" : "top-full mt-3"
+          } ${openLeftward ? "right-0" : "left-0"}`}
+        >
           <div className="flex items-center justify-between bg-forest px-4 py-3 text-white">
             <p className="font-heading text-sm font-bold">Assistant TCHolding-Immo</p>
             <button
@@ -114,14 +221,15 @@ export default function ChatWidget() {
 
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-label="Ouvrir le chat d'aide"
-        className="flex h-14 w-14 items-center justify-center rounded-full bg-brand text-white shadow-lg hover:bg-brand-dark"
+        onPointerDown={handlePointerDown}
+        onClick={handleToggleClick}
+        aria-label="Ouvrir le chat d'aide (glisser pour déplacer)"
+        className="flex h-11 w-11 touch-none items-center justify-center rounded-full bg-brand text-white shadow-lg hover:bg-brand-dark"
       >
         {open ? (
           "✕"
         ) : (
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
           </svg>
         )}
