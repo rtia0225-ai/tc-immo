@@ -1,7 +1,8 @@
 "use server";
 
 import { createAdminClient } from "@/lib/supabase/admin";
-import { providerContractPlainText, PROVIDER_CONTRACTS } from "@/lib/providerContracts";
+import { PROVIDER_CONTRACTS } from "@/lib/providerContracts";
+import { buildProviderContractPdfBuffer } from "@/lib/providerContractPdf";
 import { sendEmail } from "@/lib/email";
 import { redirect } from "next/navigation";
 
@@ -94,16 +95,39 @@ export async function signProviderContract(formData) {
   // Next.js (confirmé en production : "unstable_after is not a function"),
   // ce qui faisait planter toute tentative de signature — corrigé le
   // 08/12/2026.
-  const contractText = providerContractPlainText(trade, fullName, signedAt);
+  //
+  // Copie en pièce jointe PDF (et non en texte brut dans le corps du
+  // mail) — demande de Rose du 10/12/2026 : "c'est pas le contrat en
+  // texte, c'est une copie PDF". Même mise en forme que le contrat
+  // affiché sur le site (lib/providerContractPdf.js, calé sur
+  // components/ContractDocument.jsx).
+  const { data: signatureBlob } = await admin.storage
+    .from("provider-contract-signatures")
+    .download(path);
+  const signatureImageBuffer = signatureBlob ? Buffer.from(await signatureBlob.arrayBuffer()) : null;
+
+  const pdfBuffer = await buildProviderContractPdfBuffer({
+    trade,
+    fullName,
+    signedAt,
+    signatureImageBuffer,
+  });
+  const pdfAttachment = {
+    filename: `Contrat-${PROVIDER_CONTRACTS[trade].label.replace(/^l[e']\s*/i, "").replace(/\s+/g, "-")}-TCHolding-Immo.pdf`,
+    content: pdfBuffer.toString("base64"),
+  };
+
   await sendEmail({
     to: email,
     subject: `Votre copie du contrat de partenariat ${PROVIDER_CONTRACTS[trade].label} — TCHolding-Immo`,
-    text: contractText,
+    text: "Bonjour,\n\nVoici, en pièce jointe, votre copie signée du contrat de partenariat avec TCHolding-Immo.\n\nL'équipe TCHolding-Immo",
+    attachments: [pdfAttachment],
   });
   await sendEmail({
     to: ADMIN_EMAIL,
     subject: `Contrat ${trade} signé par ${fullName}`,
-    text: `${contractText}\n\n(E-mail du professionnel : ${email})`,
+    text: `Contrat signé par ${fullName} (${email}). Copie en pièce jointe.`,
+    attachments: [pdfAttachment],
   });
 
   redirect(`/auth/signup?role=artisan&invite=${token}`);
