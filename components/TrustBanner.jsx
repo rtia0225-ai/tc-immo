@@ -1,3 +1,5 @@
+import RevealOnScroll from "@/components/RevealOnScroll";
+
 const ITEMS = [
   {
     image: "/icons-trust/lock.png",
@@ -25,18 +27,18 @@ export default function TrustBanner() {
   return (
     <div className="bg-forest px-4 pb-20 pt-12">
       <div className="mx-auto max-w-6xl">
-        <div>
+        <RevealOnScroll>
           <h2 className="font-heading text-xl font-bold text-white sm:text-2xl">
             Pourquoi construire avec TCHolding-Immo
           </h2>
           <p className="mt-2 w-full text-justify text-xs text-white/80 sm:text-sm">
             Chaque étape de votre projet est pensée pour vous rassurer, même à distance.
           </p>
-        </div>
+        </RevealOnScroll>
 
         <div className="mt-16 grid gap-x-8 gap-y-14 text-center sm:grid-cols-2 lg:grid-cols-4">
-          {ITEMS.map((item) => (
-            <div key={item.title} className="flex flex-col items-center">
+          {ITEMS.map((item, i) => (
+            <RevealOnScroll key={item.title} delay={i * 100} className="flex flex-col items-center">
               <div className="relative">
                 <div
                   className="flex h-20 w-20 items-center justify-center rounded-full"
@@ -57,7 +59,7 @@ export default function TrustBanner() {
                 {item.title}
               </p>
               <p className="mt-2 max-w-[15rem] text-xs leading-relaxed text-white/85">{item.text}</p>
-            </div>
+            </RevealOnScroll>
           ))}
         </div>
       </div>

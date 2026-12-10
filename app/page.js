@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import TrustBanner from "@/components/TrustBanner";
 import ConstructionWizard from "@/components/ConstructionWizard";
+import RevealOnScroll from "@/components/RevealOnScroll";
 import { CI_CITIES, CONSTRUCTION_SERVICES, HOUSE_TYPES, RECOMMENDATION_OPTIONS } from "@/lib/constants";
 import CitySelect from "@/components/CitySelect";
 import { firstNameOnly, tradeLabel } from "@/lib/displayName";
@@ -206,12 +207,14 @@ export default async function HomePage() {
 
       {/* Professionnels vérifiés */}
       <section className="mx-auto max-w-6xl px-4 py-16">
-        <div className="flex items-end justify-between">
-          <h2 className="font-heading text-2xl font-bold text-ink">Professionnels vérifiés</h2>
-          <Link href="/artisans" className="text-sm font-semibold text-brand hover:underline">
-            Voir tous les profils
-          </Link>
-        </div>
+        <RevealOnScroll>
+          <div className="flex items-end justify-between">
+            <h2 className="font-heading text-2xl font-bold text-ink">Professionnels vérifiés</h2>
+            <Link href="/artisans" className="text-sm font-semibold text-brand hover:underline">
+              Voir tous les profils
+            </Link>
+          </div>
+        </RevealOnScroll>
 
         {!artisans || artisans.length === 0 ? (
           <p className="mt-6 text-gray-500">Aucun professionnel pour le moment.</p>
@@ -298,12 +301,14 @@ export default async function HomePage() {
       {/* Comment ça marche */}
       <section className="border-t border-gray-100 bg-gray-50 px-4 py-16">
         <div className="mx-auto max-w-6xl">
-          <h2 className="font-heading text-2xl font-bold text-ink">Comment ça marche</h2>
-          <p className="mt-1 text-sm text-gray-600">Vous gérez vos travaux, nous gérons la sécurité.</p>
+          <RevealOnScroll>
+            <h2 className="font-heading text-2xl font-bold text-ink">Comment ça marche</h2>
+            <p className="mt-1 text-sm text-gray-600">Vous gérez vos travaux, nous gérons la sécurité.</p>
+          </RevealOnScroll>
 
           <div className="mt-8 grid grid-cols-1 gap-x-8 gap-y-10 sm:grid-cols-2">
             {STEPS.map((step, i) => (
-              <div key={step.n} className="relative">
+              <RevealOnScroll key={step.n} delay={i * 120} className="relative">
                 <div className="relative">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
@@ -326,7 +331,7 @@ export default async function HomePage() {
                     <path d="M5 12h14M13 6l6 6-6 6" />
                   </svg>
                 )}
-              </div>
+              </RevealOnScroll>
             ))}
           </div>
         </div>
