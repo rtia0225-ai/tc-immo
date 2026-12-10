@@ -264,15 +264,19 @@ export default async function ArtisanProfilePage({ params }) {
           <div className={`mt-4 grid gap-3 ${viewerIsArtisan ? "sm:grid-cols-1" : "sm:grid-cols-2"}`}>
             {/* Un seul bouton "Contacter" : il atterrit directement dans
                 l'espace de conversation (messages, rendez-vous, appeler),
-                au lieu de boutons séparés par type d'action. Un visiteur pas
-                encore connecté crée d'abord un compte (nom/e-mail, pas des
-                données sensibles) — ça capte un vrai lead plutôt qu'un
-                formulaire anonyme — puis retombe sur "bientôt disponible". */}
+                au lieu de boutons séparés par type d'action. "Contacter"
+                est ouvert à tout le monde dès maintenant (demande de Rose
+                du 10/12/2026 : messages illimités dès le lancement de la
+                communication, le temps que les procédures soient prêtes
+                pour "Démarrer un projet", qui lui reste gelé derrière
+                viewerCanAct/SENSITIVE_PROFILE_DATA_DISABLED). Un visiteur
+                pas encore connecté crée d'abord un compte (nom/e-mail, pas
+                des données sensibles) avant d'atterrir dans la conversation. */}
             <Link
               href={
-                viewerCanAct
+                user
                   ? `/messages/new?artisan=${artisan.technician?.id || artisan.id}&regarding=${artisan.id}`
-                  : gatedHref(`/interet?type=contact&artisan=${artisan.technician?.id || artisan.id}&regarding=${artisan.id}`)
+                  : `/auth/signup?role=client&redirect=${encodeURIComponent(`/messages/new?artisan=${artisan.technician?.id || artisan.id}&regarding=${artisan.id}`)}`
               }
               className="rounded-md bg-brand px-4 py-3 text-center text-sm font-bold text-white hover:bg-brand-dark"
             >

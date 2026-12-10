@@ -105,22 +105,28 @@ export default function ConversationSpacePanel({ conversationId, professionals, 
           <span className="text-2xl" aria-hidden>💬</span>
           <span className="text-xs font-semibold text-ink">Converser</span>
         </button>
-        <button
-          type="button"
-          onClick={() => setShowSchedule((s) => !s)}
-          className="flex flex-1 flex-col items-center gap-1 rounded-xl bg-gray-50 py-3 hover:bg-gray-100"
-        >
-          <span className="text-2xl" aria-hidden>📅</span>
-          <span className="text-xs font-semibold text-ink">Rendez-vous</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setShowCallLink((s) => !s)}
-          className="flex flex-1 flex-col items-center gap-1 rounded-xl bg-gray-50 py-3 hover:bg-gray-100"
-        >
-          <span className="text-2xl" aria-hidden>📞</span>
-          <span className="text-xs font-semibold text-ink">Appeler</span>
-        </button>
+        {/* Rendez-vous/Appeler : pas encore ouverts au client (demande de
+            Rose du 10/12/2026, le temps que les procédures soient prêtes). */}
+        {!isClientViewer && (
+          <button
+            type="button"
+            onClick={() => setShowSchedule((s) => !s)}
+            className="flex flex-1 flex-col items-center gap-1 rounded-xl bg-gray-50 py-3 hover:bg-gray-100"
+          >
+            <span className="text-2xl" aria-hidden>📅</span>
+            <span className="text-xs font-semibold text-ink">Rendez-vous</span>
+          </button>
+        )}
+        {!isClientViewer && (
+          <button
+            type="button"
+            onClick={() => setShowCallLink((s) => !s)}
+            className="flex flex-1 flex-col items-center gap-1 rounded-xl bg-gray-50 py-3 hover:bg-gray-100"
+          >
+            <span className="text-2xl" aria-hidden>📞</span>
+            <span className="text-xs font-semibold text-ink">Appeler</span>
+          </button>
+        )}
       </div>
 
       {showCallLink && (

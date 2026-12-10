@@ -261,6 +261,12 @@ export async function startVideoCall(formData) {
   } = await supabase.auth.getUser();
   if (!user) redirect("/auth/login");
 
+  // Pas encore ouvert au client (demande de Rose du 10/12/2026) : le
+  // bouton est masqué côté client, ce garde-fou couvre un appel direct de
+  // l'action.
+  const { data: callerProfile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
+  if (callerProfile?.role === "client") redirect(`/messages/${conversationId}`);
+
   if (!videoLink) redirect(`/messages/${conversationId}`);
 
   await supabase.from("messages").insert({
@@ -290,6 +296,12 @@ export async function scheduleVideoMeeting(formData) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/auth/login");
+
+  // Pas encore ouvert au client (demande de Rose du 10/12/2026) : le
+  // bouton est masqué côté client, ce garde-fou couvre un appel direct de
+  // l'action.
+  const { data: callerProfile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
+  if (callerProfile?.role === "client") redirect(`/messages/${conversationId}`);
 
   if (!scheduledAt || !videoLink) redirect(`/messages/${conversationId}`);
 

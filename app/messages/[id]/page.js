@@ -21,7 +21,7 @@ export default async function ConversationPage({ params, searchParams }) {
 
   const { data: conversation } = await supabase
     .from("conversations")
-    .select("project_id, regarding:regarding_artisan_id ( profiles ( full_name ) ), project:project_id ( title )")
+    .select("project_id, client_id, regarding:regarding_artisan_id ( profiles ( full_name ) ), project:project_id ( title )")
     .eq("id", id)
     .maybeSingle();
 
@@ -99,6 +99,12 @@ export default async function ConversationPage({ params, searchParams }) {
         phone: !isClientViewer && !p.isClient ? p.phone : null,
         inConversation: participantIds.has(p.id),
       }));
+  } else if (conversation) {
+    // Conversation hors projet (contact direct depuis une fiche artisan,
+    // avant tout projet) : pas de liste de participants à afficher, mais
+    // isClientViewer doit quand même être déterminé correctement, sinon un
+    // vrai client y verrait les boutons "Rendez-vous"/"Appeler".
+    isClientViewer = conversation.client_id === user.id;
   }
 
   const { data: messages } = await supabase
