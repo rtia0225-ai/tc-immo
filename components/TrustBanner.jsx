@@ -38,7 +38,7 @@ export default function TrustBanner() {
 
         <div className="mt-16 grid gap-x-8 gap-y-14 text-center sm:grid-cols-2 lg:grid-cols-4">
           {ITEMS.map((item, i) => (
-            <RevealOnScroll key={item.title} delay={i * 100} className="flex flex-col items-center">
+            <RevealOnScroll key={item.title} variant="pop" delay={i * 100} className="flex flex-col items-center">
               <div className="relative">
                 <div
                   className="flex h-20 w-20 items-center justify-center rounded-full"

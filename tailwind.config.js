@@ -75,10 +75,48 @@ module.exports = {
           "0%, 100%": { backgroundPosition: "0% 50%" },
           "50%": { backgroundPosition: "100% 50%" },
         },
+        // Zoom très lent et continu sur la photo du hero (effet
+        // "Ken Burns"), pour que la page ne soit jamais complètement
+        // figée, même avant tout défilement (demande de Rose du
+        // 11/12/2026 : des animations moins "ordinaires").
+        kenburns: {
+          "0%": { transform: "scale(1)" },
+          "100%": { transform: "scale(1.08)" },
+        },
+        // Entrée du contenu du hero au chargement : légèrement plus
+        // ample que fadeUp et avec une courbe "expo-out", pour un rendu
+        // plus posé/travaillé qu'un simple fondu.
+        heroIn: {
+          "0%": { opacity: "0", transform: "translateY(22px)" },
+          "100%": { opacity: "1", transform: "translateY(0)" },
+        },
+        // Révélation "rideau" gauche→droite pour les images (étapes,
+        // cartes), plus distinctive qu'un simple fondu.
+        clipReveal: {
+          "0%": { clipPath: "inset(0 100% 0 0)" },
+          "100%": { clipPath: "inset(0 0% 0 0)" },
+        },
+        // Légère entrée en "pop" (survient avec un tout petit dépassement
+        // avant de se stabiliser) pour les éléments ronds/icônes.
+        popIn: {
+          "0%": { opacity: "0", transform: "scale(0.82)" },
+          "100%": { opacity: "1", transform: "scale(1)" },
+        },
+        // Flèche qui respire doucement vers la droite, pour suggérer
+        // l'action sans animation clignotante ni trop voyante.
+        nudgeX: {
+          "0%, 100%": { transform: "translateX(0)" },
+          "50%": { transform: "translateX(4px)" },
+        },
       },
       animation: {
         fadeUp: "fadeUp 0.5s ease-out both",
         gradientShift: "gradientShift 8s ease infinite",
+        kenburns: "kenburns 20s cubic-bezier(0.4,0,0.2,1) infinite alternate",
+        heroIn: "heroIn 0.9s cubic-bezier(0.16,1,0.3,1) both",
+        clipReveal: "clipReveal 0.9s cubic-bezier(0.65,0,0.35,1) both",
+        popIn: "popIn 0.6s cubic-bezier(0.34,1.56,0.64,1) both",
+        nudgeX: "nudgeX 1.6s ease-in-out infinite",
       },
     },
   },

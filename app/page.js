@@ -122,7 +122,7 @@ export default async function HomePage() {
         <img
           src="/hero-elephants.jpg"
           alt="Savane en Côte d'Ivoire"
-          className="absolute inset-0 h-full w-full object-cover object-[center_25%] sm:object-center"
+          className="absolute inset-0 h-full w-full origin-center animate-kenburns object-cover object-[center_25%] motion-reduce:animate-none sm:object-center"
         />
         {/* Teinte orangée du coucher de soleil, pour que la photo garde le
             même ton chaud quel que soit le recadrage selon la taille
@@ -136,7 +136,7 @@ export default async function HomePage() {
         <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/40 to-black/60" />
 
         <div className="relative z-10 flex flex-1 flex-col items-center justify-between px-4 py-10 text-white sm:justify-center sm:gap-8 sm:py-14">
-          <div className="flex max-w-2xl gap-4">
+          <div className="flex max-w-2xl gap-4 animate-heroIn motion-reduce:animate-none">
             <div className="mt-1.5 w-1 shrink-0 self-stretch rounded-full bg-brand" aria-hidden="true" />
             <div>
               <h1 className="font-heading text-[1.4rem] font-extrabold leading-[1.2] drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)] sm:text-5xl">
@@ -151,12 +151,14 @@ export default async function HomePage() {
           {/* Bouton + question au-dessus, positionné au milieu de l'espace
               restant grâce à justify-between sur le conteneur parent
               (demande de Rose du 10/12/2026). */}
-          <ConstructionWizard />
+          <div className="w-full animate-heroIn motion-reduce:animate-none [animation-delay:150ms]">
+            <ConstructionWizard />
+          </div>
 
           {/* Bandeau de recherche : un seul encadré blanc carré (pas
               arrondi), les 4 champs sur une ligne, un peu plus bas
               (demande de Rose du 10/12/2026). */}
-          <div className="w-full max-w-4xl">
+          <div className="w-full max-w-4xl animate-heroIn motion-reduce:animate-none [animation-delay:300ms]">
             <form
               action="/artisans"
               className="flex items-center divide-x divide-gray-200 overflow-x-auto bg-white shadow-xl"
@@ -200,7 +202,7 @@ export default async function HomePage() {
               <button
                 type="submit"
                 aria-label="Rechercher"
-                className="m-1 flex shrink-0 items-center justify-center bg-brand p-2.5 text-white hover:bg-brand-dark"
+                className="m-1 flex shrink-0 items-center justify-center bg-brand p-2.5 text-white transition-transform duration-200 hover:scale-110 hover:bg-brand-dark active:scale-95"
               >
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                   <circle cx="11" cy="11" r="8" />
@@ -227,13 +229,13 @@ export default async function HomePage() {
           <p className="mt-6 text-gray-500">Aucun professionnel pour le moment.</p>
         ) : (
           <div className="mt-6 flex gap-5 overflow-x-auto pb-2 scrollbar-hide">
-            {artisans.map((a) => {
+            {artisans.map((a, i) => {
               const firstName = firstNameOnly(a.profiles?.full_name);
               return (
+                <RevealOnScroll key={a.id} variant="pop" delay={i * 80} className="shrink-0">
                 <Link
-                  key={a.id}
                   href={`/artisans/${a.id}`}
-                  className="group w-64 shrink-0 overflow-hidden rounded-lg border border-gray-100 bg-white shadow-card transition-shadow hover:shadow-card-hover"
+                  className="group block w-64 overflow-hidden rounded-lg border border-gray-100 bg-white shadow-card transition-all duration-300 hover:-translate-y-1.5 hover:border-brand/20 hover:shadow-card-hover"
                 >
                   <div className="relative">
                     {a.profiles?.avatar_url ? (
@@ -299,6 +301,7 @@ export default async function HomePage() {
                     )}
                   </div>
                 </Link>
+                </RevealOnScroll>
               );
             })}
           </div>
@@ -316,7 +319,7 @@ export default async function HomePage() {
           <div className="mt-8 grid grid-cols-1 gap-x-8 gap-y-10 sm:grid-cols-2">
             {STEPS.map((step, i) => (
               <RevealOnScroll key={step.n} delay={i * 120} className="relative">
-                <div className="relative">
+                <RevealOnScroll variant="clip" delay={i * 120 + 100} className="relative block">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={step.image}
@@ -326,7 +329,7 @@ export default async function HomePage() {
                   <span className="absolute left-3 top-3 rounded bg-brand px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-white">
                     Étape {String(step.n).padStart(2, "0")}
                   </span>
-                </div>
+                </RevealOnScroll>
                 <p className="font-heading mt-3 text-base font-bold leading-snug text-ink">{step.title}</p>
                 <p className="mt-1.5 text-sm leading-relaxed text-gray-600">{step.text}</p>
 

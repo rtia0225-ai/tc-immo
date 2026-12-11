@@ -124,10 +124,18 @@ export default function ConstructionWizard() {
         <button
           type="button"
           onClick={() => setStarted(true)}
-          className="font-heading flex items-center gap-2 rounded-full bg-forest px-6 py-2.5 text-sm font-bold text-white shadow-xl hover:bg-forest-dark"
+          className="font-heading flex items-center gap-2 rounded-full bg-forest px-6 py-2.5 text-sm font-bold text-white shadow-xl transition-transform duration-200 hover:scale-105 hover:bg-forest-dark active:scale-95"
         >
           Trouver ma démarche
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            className="animate-nudgeX motion-reduce:animate-none"
+          >
             <path d="M5 12h14M13 6l6 6-6 6" />
           </svg>
         </button>
