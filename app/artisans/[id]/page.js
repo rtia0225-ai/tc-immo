@@ -4,6 +4,7 @@ import PhotoCarousel from "@/components/PhotoCarousel";
 import EngineerFeeSimulator from "@/components/EngineerFeeSimulator";
 import ArchitectFeeSimulator from "@/components/ArchitectFeeSimulator";
 import ChefDeChantierFeeSimulator from "@/components/ChefDeChantierFeeSimulator";
+import MaconFeeSimulator from "@/components/MaconFeeSimulator";
 import Link from "next/link";
 import {
   SINGLE_INSTALLMENT_TRADES,
@@ -353,8 +354,8 @@ export default async function ArtisanProfilePage({ params }) {
 
         <div className="space-y-4">
           {/* Simulateur de prix : pour l'instant réservé à l'architecte, à
-              l'ingénieur et au chef de chantier (seuls métiers pour
-              lesquels il a été conçu et validé). */}
+              l'ingénieur, au chef de chantier et au maçon (seuls métiers
+              pour lesquels il a été conçu et validé). */}
           {artisan.trade === "Architecture" ? (
             <div className="rounded-lg bg-white shadow-card p-5">
               <p className="text-xs font-bold uppercase tracking-wide text-gray-400">Combien coûte un architecte ?</p>
@@ -381,6 +382,16 @@ export default async function ArtisanProfilePage({ params }) {
               </p>
               <div className="mt-3">
                 <ChefDeChantierFeeSimulator />
+              </div>
+            </div>
+          ) : artisan.trade === "Maçonnerie" ? (
+            <div className="rounded-lg bg-white shadow-card p-5">
+              <p className="text-xs font-bold uppercase tracking-wide text-gray-400">Combien coûte un maçon ?</p>
+              <p className="mt-0.5 text-[11px] text-gray-400">
+                Estimez le coût de son équipe (gros œuvre) en 30 secondes.
+              </p>
+              <div className="mt-3">
+                <MaconFeeSimulator />
               </div>
             </div>
           ) : (
