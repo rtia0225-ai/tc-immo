@@ -1,18 +1,14 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { redirect } from "next/navigation";
-import { getOrCreateSimulationBots, generateSimulationReply } from "@/lib/simulation";
+import { getOrCreateSimulationClientBot, startSimulationProject } from "@/lib/simulation";
 
-// Bouton "Simuler un projet" (demande de Rose du 10/12/2026) : retrouve ou
-// crée la conversation de simulation du viewer, génère le premier message
-// de l'IA si elle vient d'être créée, puis atterrit directement dessus —
-// même principe que startConversation (app/messages/actions.js). Passe par
-// le client admin dès qu'il s'agit d'écrire "en tant que" le bot IA (son
-// sender_id ne correspond à aucune session réelle, donc la RLS normale le
-// refuserait) — exactement comme le reste de la plateforme le fait déjà
-// pour les actions pré-session (cf. app/invite/[token]/contract/actions.js).
+// Bouton "Simuler un projet" (demande de Rose du 10/12/2026, recentré le
+// 12/12/2026 : plus de messagerie ni de rendez-vous, le clic démarre
+// directement un projet de simulation avec un client fictif). Réservé aux
+// professionnels : c'est leur parcours (remplir l'échéancier, signer,
+// déposer les livrables) que la simulation fait pratiquer.
 export async function startSimulation() {
   const supabase = createClient();
   const {
@@ -21,45 +17,16 @@ export async function startSimulation() {
   if (!user) redirect("/auth/login");
 
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
-  const isArtisan = profile?.role === "artisan";
-
-  const { clientBotId, artisanBotId } = await getOrCreateSimulationBots();
-
-  const clientId = isArtisan ? clientBotId : user.id;
-  const artisanId = isArtisan ? user.id : artisanBotId;
-  const botRole = isArtisan ? "client" : "artisan";
-  const botId = isArtisan ? clientBotId : artisanBotId;
-
-  const admin = createAdminClient();
-
-  const { data: existing } = await admin
-    .from("conversations")
-    .select("id")
-    .eq("client_id", clientId)
-    .eq("artisan_id", artisanId)
-    .eq("is_simulation", true)
-    .maybeSingle();
-
-  if (existing) {
-    redirect(`/messages/${existing.id}`);
+  if (profile?.role !== "artisan") {
+    redirect("/dashboard");
   }
 
-  const { data: created, error } = await admin
-    .from("conversations")
-    .insert({ client_id: clientId, artisan_id: artisanId, is_simulation: true })
-    .select("id")
-    .single();
+  const clientBotId = await getOrCreateSimulationClientBot();
+  const result = await startSimulationProject({ clientId: clientBotId, artisanId: user.id });
 
-  if (error || !created) {
+  if (!result) {
     redirect(`/dashboard?error=${encodeURIComponent("La simulation n'a pas pu démarrer, réessaie dans un instant.")}`);
   }
 
-  const { content } = await generateSimulationReply({ botRole, history: [] });
-  await admin.from("messages").insert({
-    conversation_id: created.id,
-    sender_id: botId,
-    content,
-  });
-
-  redirect(`/messages/${created.id}`);
+  redirect(`/projects/${result.projectId}`);
 }

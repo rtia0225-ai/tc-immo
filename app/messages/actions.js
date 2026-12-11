@@ -1,12 +1,10 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { redirect } from "next/navigation";
 import { notifyNewMessage } from "@/lib/notifications";
 import { containsPhoneNumber, containsEmailAddress, containsExternalPlatformMention, containsFullName } from "@/lib/phoneFilter";
 import { firstNameOnly } from "@/lib/displayName";
-import { generateSimulationReply, bookRealSlotForSimulation, startSimulationProject } from "@/lib/simulation";
 
 export async function startConversation(formData) {
   const supabase = createClient();
@@ -60,7 +58,7 @@ export async function sendMessage(formData) {
 
   const { data: conversation } = await supabase
     .from("conversations")
-    .select("project_id, client_id, artisan_id, is_simulation, simulation_project_id")
+    .select("project_id, client_id, artisan_id")
     .eq("id", conversationId)
     .single();
 
@@ -133,130 +131,6 @@ export async function sendMessage(formData) {
     document_type: documentType,
     document_bucket: documentUrl ? documentBucket : null,
   });
-
-  if (conversation?.is_simulation) {
-    // "Simuler un projet" (demande de Rose du 10/12/2026) : l'autre
-    // participant est une IA (lib/simulation.js), pas un vrai utilisateur
-    // à notifier — on génère sa réponse à la place, de façon synchrone
-    // (même raison que partout ailleurs sur le site : unstable_after()
-    // n'existe pas dans cette version de Next.js).
-    const botId = conversation.client_id === user.id ? conversation.artisan_id : conversation.client_id;
-    const botRole = conversation.client_id === user.id ? "artisan" : "client";
-
-    const { data: history } = await supabase
-      .from("messages")
-      .select("sender_id, content")
-      .eq("conversation_id", conversationId)
-      .order("created_at", { ascending: true })
-      .limit(20);
-
-    let aiHistory = (history || [])
-      .filter((m) => m.content)
-      .map((m) => ({ role: m.sender_id === botId ? "assistant" : "user", content: m.content }));
-    // L'API Anthropic exige que le tour "user" précède : le tout premier
-    // message de la conversation est l'ouverture de l'IA (assistant), on
-    // ne le renvoie pas comme contexte initial.
-    const firstUserIdx = aiHistory.findIndex((m) => m.role === "user");
-    if (firstUserIdx > 0) aiHistory = aiHistory.slice(firstUserIdx);
-
-    const admin = createAdminClient();
-
-    // Séquençage forcé, décidé par le serveur et pas par le modèle
-    // (demande de Rose du 11/12/2026 : conversation courte, puis
-    // rendez-vous réservé, puis projet démarré — jamais laissé à
-    // l'appréciation de l'IA, qui hésitait ou prétendait avoir agi sans
-    // avoir rien fait) : pas encore de projet et pas encore de
-    // rendez-vous → force la réservation après un premier échange libre ;
-    // pas encore de projet mais rendez-vous déjà pris → force le
-    // démarrage du projet au tour suivant ; projet déjà démarré → l'IA
-    // discute librement, le reste avance tout seul via les vraies actions
-    // du professionnel.
-    let forceTool = null;
-    if (!conversation.simulation_project_id) {
-      const { data: existingAppt } = await admin
-        .from("appointments")
-        .select("id")
-        .eq("client_id", conversation.client_id)
-        .eq("artisan_id", conversation.artisan_id)
-        .eq("is_simulation", true)
-        .limit(1)
-        .maybeSingle();
-
-      if (existingAppt) {
-        forceTool = "start_project";
-      } else {
-        const botTurnCount = aiHistory.filter((m) => m.role === "assistant").length;
-        if (botTurnCount >= 1) forceTool = "propose_appointment";
-      }
-    }
-
-    const { content: aiContent, proposedAt, wantsStartProject } = await generateSimulationReply({
-      botRole,
-      history: aiHistory,
-      forceTool,
-    });
-
-    // Un vrai client, quand on lui propose un rendez-vous, regarde le
-    // calendrier et réserve un créneau réel — l'agent fait pareil ici
-    // (demande de Rose du 11/12/2026), plutôt que de se contenter
-    // d'annoncer une date en l'air.
-    let bookedAppointment = null;
-    if (proposedAt) {
-      bookedAppointment = await bookRealSlotForSimulation(admin, {
-        artisanId: conversation.artisan_id,
-        clientId: conversation.client_id,
-        preferredDate: proposedAt.toISOString().slice(0, 10),
-      });
-    }
-
-    // Idem pour le démarrage du projet : l'agent ne fait pas que
-    // "discuter", il lance réellement le projet sur la plateforme — le
-    // professionnel reçoit alors la vraie notification et remplit
-    // lui-même l'échéancier, le contrat, les livrables (demande de Rose
-    // du 11/12/2026). Tout ce qui suit avance ensuite tout seul, en
-    // réaction aux vraies actions du professionnel (cf.
-    // onSimulationScheduleSubmitted / onSimulationDeliverablesUpdated).
-    let projectUpdate = null;
-    if (wantsStartProject) {
-      projectUpdate = await startSimulationProject(admin, {
-        conversationId,
-        clientId: conversation.client_id,
-        artisanId: conversation.artisan_id,
-      });
-    }
-
-    const finalContent = [
-      aiContent,
-      bookedAppointment
-        ? `✅ Rendez-vous réservé pour le ${new Date(bookedAppointment.scheduled_at).toLocaleString("fr-FR", { dateStyle: "full", timeStyle: "short" })}.`
-        : null,
-      projectUpdate?.message || null,
-    ]
-      .filter(Boolean)
-      .join("\n\n");
-
-    await admin.from("messages").insert({
-      conversation_id: conversationId,
-      sender_id: botId,
-      content: finalContent,
-    });
-
-    // Aucun créneau réellement disponible chez ce professionnel : on
-    // retombe sur une simple proposition non confirmée plutôt que de
-    // prétendre avoir réservé quelque chose qui n'existe pas.
-    if (proposedAt && !bookedAppointment) {
-      await admin.from("appointments").insert({
-        client_id: conversation.client_id,
-        artisan_id: conversation.artisan_id,
-        scheduled_at: proposedAt.toISOString(),
-        proposed_by: botId,
-        status: "proposed",
-        is_simulation: true,
-      });
-    }
-
-    redirect(`/messages/${conversationId}`);
-  }
 
   // Notifie tous les autres participants (plus seulement "l'autre partie" :
   // une conversation peut désormais en compter plus de deux).
