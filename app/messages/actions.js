@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { notifyNewMessage } from "@/lib/notifications";
 import { containsPhoneNumber, containsEmailAddress, containsExternalPlatformMention, containsFullName } from "@/lib/phoneFilter";
 import { firstNameOnly } from "@/lib/displayName";
-import { generateSimulationReply, bookRealSlotForSimulation, advanceSimulationProject } from "@/lib/simulation";
+import { generateSimulationReply, bookRealSlotForSimulation, startSimulationProject } from "@/lib/simulation";
 
 export async function startConversation(formData) {
   const supabase = createClient();
@@ -159,9 +159,42 @@ export async function sendMessage(formData) {
     const firstUserIdx = aiHistory.findIndex((m) => m.role === "user");
     if (firstUserIdx > 0) aiHistory = aiHistory.slice(firstUserIdx);
 
-    const { content: aiContent, proposedAt, wantsAdvanceProject } = await generateSimulationReply({ botRole, history: aiHistory });
-
     const admin = createAdminClient();
+
+    // Séquençage forcé, décidé par le serveur et pas par le modèle
+    // (demande de Rose du 11/12/2026 : conversation courte, puis
+    // rendez-vous réservé, puis projet démarré — jamais laissé à
+    // l'appréciation de l'IA, qui hésitait ou prétendait avoir agi sans
+    // avoir rien fait) : pas encore de projet et pas encore de
+    // rendez-vous → force la réservation après un premier échange libre ;
+    // pas encore de projet mais rendez-vous déjà pris → force le
+    // démarrage du projet au tour suivant ; projet déjà démarré → l'IA
+    // discute librement, le reste avance tout seul via les vraies actions
+    // du professionnel.
+    let forceTool = null;
+    if (!conversation.simulation_project_id) {
+      const { data: existingAppt } = await admin
+        .from("appointments")
+        .select("id")
+        .eq("client_id", conversation.client_id)
+        .eq("artisan_id", conversation.artisan_id)
+        .eq("is_simulation", true)
+        .limit(1)
+        .maybeSingle();
+
+      if (existingAppt) {
+        forceTool = "start_project";
+      } else {
+        const botTurnCount = aiHistory.filter((m) => m.role === "assistant").length;
+        if (botTurnCount >= 1) forceTool = "propose_appointment";
+      }
+    }
+
+    const { content: aiContent, proposedAt, wantsStartProject } = await generateSimulationReply({
+      botRole,
+      history: aiHistory,
+      forceTool,
+    });
 
     // Un vrai client, quand on lui propose un rendez-vous, regarde le
     // calendrier et réserve un créneau réel — l'agent fait pareil ici
@@ -176,16 +209,17 @@ export async function sendMessage(formData) {
       });
     }
 
-    // Idem pour le reste du projet : l'agent ne fait pas que "discuter",
-    // il démarre réellement le projet sur la plateforme puis le fait
-    // avancer étape par étape (demande de Rose du 11/12/2026 : "je veux
-    // simuler un projet... un agent qui est vraiment un peu comme un
-    // humain").
+    // Idem pour le démarrage du projet : l'agent ne fait pas que
+    // "discuter", il lance réellement le projet sur la plateforme — le
+    // professionnel reçoit alors la vraie notification et remplit
+    // lui-même l'échéancier, le contrat, les livrables (demande de Rose
+    // du 11/12/2026). Tout ce qui suit avance ensuite tout seul, en
+    // réaction aux vraies actions du professionnel (cf.
+    // onSimulationScheduleSubmitted / onSimulationDeliverablesUpdated).
     let projectUpdate = null;
-    if (wantsAdvanceProject) {
-      projectUpdate = await advanceSimulationProject(admin, {
+    if (wantsStartProject) {
+      projectUpdate = await startSimulationProject(admin, {
         conversationId,
-        simulationProjectId: conversation.simulation_project_id,
         clientId: conversation.client_id,
         artisanId: conversation.artisan_id,
       });

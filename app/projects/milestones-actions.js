@@ -6,6 +6,8 @@ import { logTimelineEvent } from "@/lib/projectTimeline";
 import { reviewDeliverableDocument } from "@/lib/documentReview";
 import { sendPush } from "@/lib/notifications";
 import { MANDATORY_CALL_TRADES } from "@/lib/constants";
+import { checkAllDeliverablesUploaded, advanceProjectStatusFromPayment } from "@/lib/projectMilestones";
+import { onSimulationDeliverablesUpdated } from "@/lib/simulation";
 
 // Une étape ne peut être validée que si son appel de validation (quand le
 // métier du professionnel l'exige — Chef de chantier) a bien eu lieu.
@@ -140,15 +142,6 @@ export async function addMilestone(formData) {
 
 // Une étape peut attendre plusieurs livrables : vrai seulement si TOUS
 // ont un fichier déposé (pas juste le premier).
-async function checkAllDeliverablesUploaded(supabase, milestoneId) {
-  const { data: deliverables } = await supabase
-    .from("milestone_deliverables")
-    .select("deliverable_files ( id )")
-    .eq("milestone_id", milestoneId);
-  if (!deliverables || deliverables.length === 0) return true; // aucun livrable défini pour cette étape
-  return deliverables.every((d) => (d.deliverable_files || []).length > 0);
-}
-
 // L'artisan clique sur "Valider l'étape" (ou la décoche, cas rare).
 // Pour VALIDER (passer à terminé), deux conditions sont obligatoires,
 // vérifiées ici côté serveur (pas seulement cachées côté UI) :
@@ -324,38 +317,6 @@ export async function releasePayment(formData) {
 // puis → "released" dès que toutes les étapes de tous les intervenants
 // sont payées (l'argent est alors bien chez les professionnels, il n'y a
 // rien d'autre à décider).
-async function advanceProjectStatusFromPayment(supabase, projectId) {
-  const { data: project } = await supabase.from("projects").select("status").eq("id", projectId).single();
-  if (!project || project.status === "released") return;
-
-  const { data: allMilestones } = await supabase
-    .from("project_milestones")
-    .select("paid_at")
-    .eq("project_id", projectId);
-
-  const allPaid = (allMilestones || []).length > 0 && allMilestones.every((m) => !!m.paid_at);
-
-  let nextStatus = null;
-  if (allPaid) {
-    nextStatus = "released";
-  } else if (project.status === "awaiting_payment" || project.status === "draft") {
-    nextStatus = "funded";
-  }
-
-  if (nextStatus && nextStatus !== project.status) {
-    await supabase
-      .from("projects")
-      .update({ status: nextStatus, updated_at: new Date().toISOString() })
-      .eq("id", projectId);
-    await supabase.from("escrow_events").insert({
-      project_id: projectId,
-      event_type: nextStatus,
-      metadata: { triggered_by: "auto_payment" },
-    });
-  }
-}
-
-
 // L'artisan envoie un ou plusieurs fichiers pour UN livrable précis d'une
 // étape (une étape peut avoir plusieurs livrables, et un livrable peut
 // désormais contenir plusieurs fichiers — ex : une "esquisse" en
@@ -517,6 +478,13 @@ export async function uploadDeliverable(formData) {
       );
     }
   }
+
+  // Simulation (demande de Rose du 11/12/2026) : si le client de ce
+  // projet est le bot-client de "Simuler un projet", il confirme le
+  // virement tout seul dès que tous les livrables attendus pour cette
+  // étape ont été déposés — comme le ferait un vrai client, sans jamais
+  // rien changer pour un vrai projet (vérifié à l'intérieur du hook).
+  await onSimulationDeliverablesUpdated({ projectId, milestoneId });
 
   redirect(`/projects/${projectId}`);
 }

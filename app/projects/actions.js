@@ -8,6 +8,8 @@ import { logTimelineEvent } from "@/lib/projectTimeline";
 import { sendPush } from "@/lib/notifications";
 import { firstNameOnly } from "@/lib/displayName";
 import { sendEmail } from "@/lib/email";
+import { buildContractContent } from "@/lib/projectContract";
+import { onSimulationScheduleSubmitted } from "@/lib/simulation";
 import { ndaPlainText } from "@/lib/legalDocuments";
 
 // E-mail de Rose : reçoit systématiquement une copie de chaque NDA
@@ -60,29 +62,6 @@ async function insertMilestoneDeliverables(supabase, insertedMilestones, rawDeli
 
 // Génère le texte d'un contrat de prestation pour UN artisan précis
 // (principal ou participant), avec son propre échéancier de paiement.
-function buildContractContent({ clientName, artisanName, trade, title, description, amount, currency, milestoneRows }) {
-  const scheduleText = milestoneRows
-    .map((m) => `  - ${m.title} : ${m.payment_percentage}% (${m.amount} ${currency})`)
-    .join("\n");
-
-  return `CONTRAT DE PRESTATION, TCHOLDING-IMMO
-
-Entre le client ${clientName || ""} et le prestataire ${artisanName || ""} (${trade || ""}).
-
-Objet : ${title}
-Description : ${description || "Non précisée"}
-Montant convenu : ${amount} ${currency}
-
-Échéancier de paiement convenu :
-${scheduleText || "  (aucune étape définie)"}
-
-Le paiement du client est séquestré sur la plateforme TCHolding-Immo. Chaque montant listé ci-dessus n'est libéré au prestataire qu'après validation, par le professionnel, de l'étape correspondante.
-
-Chaque prestataire du projet est indépendant : ce contrat ne concerne que sa propre prestation, à ses propres conditions.
-
-En signant ce contrat, les deux parties reconnaissent avoir convenu de ces termes et acceptent de débuter les travaux dans ce cadre.`;
-}
-
 // Étape "Sécurisez vos travaux" : le client envoie une DEMANDE à l'artisan
 // principal — ça ne crée pas encore un projet actif. C'est l'artisan qui
 // remplit ensuite l'échéancier (submitMilestoneSchedule, ci-dessous), que
@@ -431,6 +410,13 @@ export async function submitMilestoneSchedule(formData) {
     `L'échéancier de paiement pour "${project.title}" est prêt. Vérifie qu'il correspond bien à ce que vous avez convenu.`,
     `/projects/${projectId}`
   );
+
+  // Simulation (demande de Rose du 11/12/2026) : si le client de ce
+  // projet est le bot-client de "Simuler un projet", il réagit tout seul
+  // à ce que le PROFESSIONNEL vient de remplir — demande de modification
+  // la 1re fois, puis validation + signature ensuite. Ne fait jamais rien
+  // pour un vrai projet (vérifié à l'intérieur du hook).
+  await onSimulationScheduleSubmitted({ projectId });
 
   redirect(`/projects/${projectId}`);
 }
