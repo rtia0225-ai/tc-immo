@@ -115,6 +115,16 @@ export default async function ConversationPage({ params, searchParams }) {
     .eq("conversation_id", id)
     .order("created_at", { ascending: true });
 
+  // Ouvrir la conversation marque ses messages comme lus (demande de Rose
+  // du 11/12/2026 : la pastille de notification ne partait jamais, aucun
+  // message n'était marqué lu nulle part sur le site).
+  await supabase
+    .from("messages")
+    .update({ read_at: new Date().toISOString() })
+    .eq("conversation_id", id)
+    .neq("sender_id", user.id)
+    .is("read_at", null);
+
   const messagesWithDocs = await Promise.all(
     (messages || []).map(async (m) => {
       if (!m.document_url) return m;

@@ -273,6 +273,23 @@ export default async function DashboardPage({ searchParams }) {
       .or(`client_id.eq.${user.id},artisan_id.eq.${user.id}`)
       .order("created_at", { ascending: false });
     conversations = data || [];
+
+    // Nombre de messages non lus PAR conversation (demande de Rose du
+    // 11/12/2026 : ne pas confondre avec la pastille de l'onglet, qui
+    // compte des conversations, pas des messages).
+    if (conversations.length > 0) {
+      const { data: unreadRows } = await supabase
+        .from("messages")
+        .select("conversation_id")
+        .in("conversation_id", conversations.map((c) => c.id))
+        .neq("sender_id", user.id)
+        .is("read_at", null);
+      const unreadByConversation = {};
+      (unreadRows || []).forEach((m) => {
+        unreadByConversation[m.conversation_id] = (unreadByConversation[m.conversation_id] || 0) + 1;
+      });
+      conversations = conversations.map((c) => ({ ...c, unreadCount: unreadByConversation[c.id] || 0 }));
+    }
   }
 
   // Onglet Rendez-vous (professionnel)
@@ -297,13 +314,17 @@ export default async function DashboardPage({ searchParams }) {
     const conversationIds = (myConversations || []).map((c) => c.id);
 
     if (conversationIds.length > 0) {
-      const { count } = await supabase
+      // Pastille de l'onglet = nombre de CONVERSATIONS avec au moins un
+      // message non lu, pas le nombre total de messages non lus (demande
+      // de Rose du 11/12/2026 : une conversation = 1, même si elle
+      // contient plusieurs messages non lus).
+      const { data: unreadMessages } = await supabase
         .from("messages")
-        .select("id", { count: "exact", head: true })
+        .select("conversation_id")
         .in("conversation_id", conversationIds)
         .neq("sender_id", user.id)
         .is("read_at", null);
-      unreadCount = count || 0;
+      unreadCount = new Set((unreadMessages || []).map((m) => m.conversation_id)).size;
     }
 
     const { count: apptCount } = await supabase
@@ -553,13 +574,24 @@ export default async function DashboardPage({ searchParams }) {
               <p className="text-gray-500">Aucune conversation pour le moment.</p>
             ) : (
               conversations.map((c) => (
-                <Link key={c.id} href={`/messages/${c.id}`} className="rounded-lg bg-white p-3 text-sm shadow-card hover:shadow-md">
-                  Conversation avec{" "}
-                  {isArtisan
-                    ? c.client?.full_name
-                    : c.artisan?.profiles?.full_name
-                      ? firstNameOnly(c.artisan.profiles.full_name)
-                      : c.client?.full_name}
+                <Link
+                  key={c.id}
+                  href={`/messages/${c.id}`}
+                  className="flex items-center justify-between rounded-lg bg-white p-3 text-sm shadow-card hover:shadow-md"
+                >
+                  <span>
+                    Conversation avec{" "}
+                    {isArtisan
+                      ? c.client?.full_name
+                      : c.artisan?.profiles?.full_name
+                        ? firstNameOnly(c.artisan.profiles.full_name)
+                        : c.client?.full_name}
+                  </span>
+                  {c.unreadCount > 0 && (
+                    <span className="ml-2 shrink-0 rounded-full bg-brand px-1.5 py-0.5 text-[10px] font-bold text-white">
+                      {c.unreadCount}
+                    </span>
+                  )}
                 </Link>
               ))
             )}

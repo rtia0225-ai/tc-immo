@@ -307,7 +307,7 @@ export default async function HomePage() {
           <div className="mt-8 grid grid-cols-1 gap-x-8 gap-y-10 sm:grid-cols-2">
             {STEPS.map((step, i) => (
               <RevealOnScroll key={step.n} delay={i * 120} className="relative">
-                <RevealOnScroll variant="clip" delay={i * 120 + 100} className="relative block">
+                <div className="relative">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={step.image}
@@ -317,7 +317,7 @@ export default async function HomePage() {
                   <span className="absolute left-3 top-3 rounded bg-brand px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-white">
                     Étape {String(step.n).padStart(2, "0")}
                   </span>
-                </RevealOnScroll>
+                </div>
                 <p className="font-heading mt-3 text-base font-bold leading-snug text-ink">{step.title}</p>
                 <p className="mt-1.5 text-sm leading-relaxed text-gray-600">{step.text}</p>
 
