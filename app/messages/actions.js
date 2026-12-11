@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { notifyNewMessage } from "@/lib/notifications";
 import { containsPhoneNumber, containsEmailAddress, containsExternalPlatformMention, containsFullName } from "@/lib/phoneFilter";
 import { firstNameOnly } from "@/lib/displayName";
-import { generateSimulationReply } from "@/lib/simulation";
+import { generateSimulationReply, bookRealSlotForSimulation } from "@/lib/simulation";
 
 export async function startConversation(formData) {
   const supabase = createClient();
@@ -162,13 +162,34 @@ export async function sendMessage(formData) {
     const { content: aiContent, proposedAt } = await generateSimulationReply({ botRole, history: aiHistory });
 
     const admin = createAdminClient();
+
+    // Un vrai client, quand on lui propose un rendez-vous, regarde le
+    // calendrier et réserve un créneau réel — l'agent fait pareil ici
+    // (demande de Rose du 11/12/2026), plutôt que de se contenter
+    // d'annoncer une date en l'air.
+    let bookedAppointment = null;
+    if (proposedAt) {
+      bookedAppointment = await bookRealSlotForSimulation(admin, {
+        artisanId: conversation.artisan_id,
+        clientId: conversation.client_id,
+        preferredDate: proposedAt.toISOString().slice(0, 10),
+      });
+    }
+
+    const finalContent = bookedAppointment
+      ? `${aiContent}\n\n✅ Rendez-vous réservé pour le ${new Date(bookedAppointment.scheduled_at).toLocaleString("fr-FR", { dateStyle: "full", timeStyle: "short" })}.`
+      : aiContent;
+
     await admin.from("messages").insert({
       conversation_id: conversationId,
       sender_id: botId,
-      content: aiContent,
+      content: finalContent,
     });
 
-    if (proposedAt) {
+    // Aucun créneau réellement disponible chez ce professionnel : on
+    // retombe sur une simple proposition non confirmée plutôt que de
+    // prétendre avoir réservé quelque chose qui n'existe pas.
+    if (proposedAt && !bookedAppointment) {
       await admin.from("appointments").insert({
         client_id: conversation.client_id,
         artisan_id: conversation.artisan_id,
