@@ -5,6 +5,7 @@ import CitySelect from "@/components/CitySelect";
 import MultiSelectDropdown from "@/components/MultiSelectDropdown";
 import { firstNameOnly, tradeLabel } from "@/lib/displayName";
 import { isNewProfile } from "@/lib/profileCompletion";
+import { sortByTradePriority } from "@/lib/tradePriority";
 
 export const metadata = {
   title: "Trouver un professionnel vérifié en Côte d'Ivoire",
@@ -16,27 +17,6 @@ export const metadata = {
 function toArray(value) {
   if (!value) return [];
   return Array.isArray(value) ? value : [value];
-}
-
-// Mélange les artisans en alternant les métiers (1 maçon, 1 architecte, 1
-// géomètre...), pour qu'une recherche sans filtre montre un vrai mélange
-// de corps de métier plutôt que d'être dominée par le plus nombreux.
-function interleaveByTrade(list) {
-  const byTrade = new Map();
-  for (const a of list) {
-    if (!byTrade.has(a.trade)) byTrade.set(a.trade, []);
-    byTrade.get(a.trade).push(a);
-  }
-  const buckets = Array.from(byTrade.values());
-  const result = [];
-  let index = 0;
-  while (result.length < list.length) {
-    for (const bucket of buckets) {
-      if (index < bucket.length) result.push(bucket[index]);
-    }
-    index += 1;
-  }
-  return result;
 }
 
 export default async function ArtisansPage({ searchParams }) {
@@ -103,10 +83,12 @@ export default async function ArtisansPage({ searchParams }) {
     return matchesTrade && matchesCity;
   });
 
-  // Pas de métier précis demandé : on mélange plutôt que de laisser le
-  // métier le plus représenté (souvent la maçonnerie) truster le début.
+  // Pas de métier précis demandé : on ordonne par priorité de métier
+  // (chefs de chantier, architectes, gros-œuvre, ingénieurs en premier,
+  // maçons en tout dernier — demande de Rose du 11/12/2026) plutôt que de
+  // mélanger au hasard.
   if (trades.length === 0) {
-    artisans = interleaveByTrade(artisans);
+    artisans = sortByTradePriority(artisans);
   }
 
   if (recommendation === "top3") {

@@ -8,6 +8,7 @@ import { CI_CITIES, CONSTRUCTION_SERVICES, HOUSE_TYPES, RECOMMENDATION_OPTIONS }
 import CitySelect from "@/components/CitySelect";
 import { firstNameOnly, tradeLabel } from "@/lib/displayName";
 import { getMarket } from "@/lib/market";
+import { sortByTradePriority } from "@/lib/tradePriority";
 
 // Texte du hero selon l'offre détectée (Côte d'Ivoire / diaspora, cf.
 // demande de Rose du 2026-12-08). Prévaut sur le contenu enregistré dans
@@ -93,24 +94,11 @@ export default async function HomePage() {
 
   const { data: allArtisans } = await artisansQuery.order("is_verified", { ascending: false });
 
-  // Mélange en alternance par métier (1 maçon, 1 architecte, 1
-  // géomètre...), pour qu'un seul métier très représenté ne truste pas
-  // à lui seul la mise en avant de l'accueil.
-  const byTrade = new Map();
-  for (const a of allArtisans || []) {
-    if (!byTrade.has(a.trade)) byTrade.set(a.trade, []);
-    byTrade.get(a.trade).push(a);
-  }
-  const buckets = Array.from(byTrade.values());
-  const mixed = [];
-  let bucketIndex = 0;
-  while (mixed.length < (allArtisans?.length || 0)) {
-    for (const bucket of buckets) {
-      if (bucketIndex < bucket.length) mixed.push(bucket[bucketIndex]);
-    }
-    bucketIndex += 1;
-  }
-  const artisans = mixed.slice(0, 6);
+  // Ordonné par priorité de métier (chefs de chantier, architectes,
+  // gros-œuvre, ingénieurs en premier, maçons en tout dernier — demande
+  // de Rose du 11/12/2026), en conservant featured/vérifié comme
+  // départage au sein d'un même métier.
+  const artisans = sortByTradePriority(allArtisans || []).slice(0, 6);
 
   return (
     <div>
