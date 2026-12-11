@@ -168,10 +168,14 @@ export default async function DashboardPage({ searchParams }) {
     );
   }
 
+  // Les projets de simulation ("Simuler un projet") ne comptent jamais
+  // dans les vrais chiffres du tableau de bord (projets en cours,
+  // avancement...).
   const { data: projects } = await supabase
     .from("projects")
     .select("id, title, status, amount, currency, created_at, artisan_id")
     .or(`client_id.eq.${user.id},artisan_id.eq.${user.id}`)
+    .eq("is_simulation", false)
     .order("created_at", { ascending: false });
 
   // Un artisan ajouté comme participant (pas artisan principal) doit aussi
@@ -188,7 +192,8 @@ export default async function DashboardPage({ searchParams }) {
       const { data } = await supabase
         .from("projects")
         .select("id, title, status, amount, currency, created_at, artisan_id")
-        .in("id", participantProjectIds);
+        .in("id", participantProjectIds)
+        .eq("is_simulation", false);
       participantProjects = data || [];
     }
   }

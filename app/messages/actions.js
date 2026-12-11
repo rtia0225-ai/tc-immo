@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { notifyNewMessage } from "@/lib/notifications";
 import { containsPhoneNumber, containsEmailAddress, containsExternalPlatformMention, containsFullName } from "@/lib/phoneFilter";
 import { firstNameOnly } from "@/lib/displayName";
-import { generateSimulationReply, bookRealSlotForSimulation } from "@/lib/simulation";
+import { generateSimulationReply, bookRealSlotForSimulation, advanceSimulationProject } from "@/lib/simulation";
 
 export async function startConversation(formData) {
   const supabase = createClient();
@@ -60,7 +60,7 @@ export async function sendMessage(formData) {
 
   const { data: conversation } = await supabase
     .from("conversations")
-    .select("project_id, client_id, artisan_id, is_simulation")
+    .select("project_id, client_id, artisan_id, is_simulation, simulation_project_id")
     .eq("id", conversationId)
     .single();
 
@@ -159,7 +159,7 @@ export async function sendMessage(formData) {
     const firstUserIdx = aiHistory.findIndex((m) => m.role === "user");
     if (firstUserIdx > 0) aiHistory = aiHistory.slice(firstUserIdx);
 
-    const { content: aiContent, proposedAt } = await generateSimulationReply({ botRole, history: aiHistory });
+    const { content: aiContent, proposedAt, wantsAdvanceProject } = await generateSimulationReply({ botRole, history: aiHistory });
 
     const admin = createAdminClient();
 
@@ -176,9 +176,30 @@ export async function sendMessage(formData) {
       });
     }
 
-    const finalContent = bookedAppointment
-      ? `${aiContent}\n\n✅ Rendez-vous réservé pour le ${new Date(bookedAppointment.scheduled_at).toLocaleString("fr-FR", { dateStyle: "full", timeStyle: "short" })}.`
-      : aiContent;
+    // Idem pour le reste du projet : l'agent ne fait pas que "discuter",
+    // il démarre réellement le projet sur la plateforme puis le fait
+    // avancer étape par étape (demande de Rose du 11/12/2026 : "je veux
+    // simuler un projet... un agent qui est vraiment un peu comme un
+    // humain").
+    let projectUpdate = null;
+    if (wantsAdvanceProject) {
+      projectUpdate = await advanceSimulationProject(admin, {
+        conversationId,
+        simulationProjectId: conversation.simulation_project_id,
+        clientId: conversation.client_id,
+        artisanId: conversation.artisan_id,
+      });
+    }
+
+    const finalContent = [
+      aiContent,
+      bookedAppointment
+        ? `✅ Rendez-vous réservé pour le ${new Date(bookedAppointment.scheduled_at).toLocaleString("fr-FR", { dateStyle: "full", timeStyle: "short" })}.`
+        : null,
+      projectUpdate?.message || null,
+    ]
+      .filter(Boolean)
+      .join("\n\n");
 
     await admin.from("messages").insert({
       conversation_id: conversationId,

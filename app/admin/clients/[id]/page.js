@@ -32,6 +32,7 @@ export default async function AdminClientDetailPage({ params, searchParams }) {
     .from("projects")
     .select("id, title, status")
     .eq("client_id", id)
+    .eq("is_simulation", false)
     .order("created_at", { ascending: false });
 
   return (

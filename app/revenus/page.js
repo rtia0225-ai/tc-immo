@@ -23,10 +23,14 @@ export default async function RevenusPage() {
   // ingénieur, chef de chantier...) n'est jamais le "artisan_id" du
   // projet lui-même, donc filtrer sur le projet le faisait disparaître
   // entièrement de cette page, même une fois payé.
+  // Les étapes de simulation ("Simuler un projet") ne sont jamais de vrai
+  // argent : on les exclut de cette page pour ne jamais fausser les
+  // revenus réels d'un professionnel.
   const { data: rawMilestones } = await supabase
     .from("project_milestones")
     .select("id, title, amount, is_completed, paid_at, project:project_id ( id, title, currency )")
     .eq("artisan_id", user.id)
+    .eq("is_simulation", false)
     .order("created_at", { ascending: true });
 
   // Si une de mes étapes a été répartie avec d'autres professionnels (ex:
