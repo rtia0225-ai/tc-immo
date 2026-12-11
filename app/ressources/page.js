@@ -35,7 +35,8 @@ export default async function RessourcesPage() {
           className="h-72 w-full object-cover sm:h-96"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
-        <p className="absolute bottom-1.5 right-2 text-[9px] text-white/70">
+        {/* Crédit gardé dans le code, plus affiché (demande de Rose du 11/12/2026). */}
+        <p className="hidden absolute bottom-1.5 right-2 text-[9px] text-white/70">
           jcomp / Freepik
         </p>
         <div className="absolute inset-x-0 bottom-0 px-4 pb-6">

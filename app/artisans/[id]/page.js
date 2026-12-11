@@ -178,7 +178,10 @@ export default async function ArtisanProfilePage({ params }) {
               className="h-28 w-28 rounded-xl object-cover shadow-md"
             />
             {AVATAR_PHOTO_CREDITS[artisan.id] && (
-              <p className="pointer-events-none absolute inset-x-0 bottom-0.5 text-center text-[6px] leading-none text-white/60 [text-shadow:0_1px_1px_rgba(0,0,0,0.5)]">
+              // Crédit gardé dans le code (AVATAR_PHOTO_CREDITS plus haut)
+              // mais plus affiché du tout sur le site (demande de Rose du
+              // 11/12/2026 : trop visible).
+              <p className="hidden pointer-events-none absolute inset-x-0 bottom-0.5 text-center text-[6px] leading-none text-white/60 [text-shadow:0_1px_1px_rgba(0,0,0,0.5)]">
                 {AVATAR_PHOTO_CREDITS[artisan.id]}
               </p>
             )}
