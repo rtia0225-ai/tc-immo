@@ -6,7 +6,7 @@ import { buildProviderContractPdfBuffer } from "@/lib/providerContractPdf";
 import { sendEmail } from "@/lib/email";
 import { redirect } from "next/navigation";
 
-const ADMIN_EMAIL = "rtia0225@gmail.com";
+const ADMIN_EMAIL = "contact@tcholding-immo.com";
 
 // Signature du contrat de partenariat professionnel / plateforme, avant
 // même que le professionnel n'ait de compte — cf. demande de Rose du
