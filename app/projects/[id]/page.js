@@ -9,7 +9,8 @@ import {
   requestParticipantMilestoneChanges,
   continueNextPhase,
 } from "../actions";
-import { DEFAULT_MILESTONES_BY_TRADE, SINGLE_INSTALLMENT_TRADES, FINAL_DOCUMENT_TRADES, SENIOR_TRADES, PROJECT_PHASE_LABELS, nextProjectPhase } from "@/lib/constants";
+import { addExternalProvider, removeExternalProvider } from "../milestones-actions";
+import { DEFAULT_MILESTONES_BY_TRADE, SINGLE_INSTALLMENT_TRADES, FINAL_DOCUMENT_TRADES, CONSTRUCTION_SERVICES, SENIOR_TRADES, PROJECT_PHASE_LABELS, nextProjectPhase } from "@/lib/constants";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { firstNameOnly } from "@/lib/displayName";
@@ -267,6 +268,29 @@ export default async function ProjectPage({ params, searchParams }) {
     .in("artisan_id", artisanIds);
 
   const myTrade = artisansOnProject.find((a) => a.artisanId === user.id)?.trade;
+
+  // Prestataires externes déclarés par le Chef de chantier (menuisier,
+  // charpentier pour le second œuvre, carreleur etc. pour les finitions) :
+  // jamais rattachés à l'échéancier d'un artisan du projet, payés
+  // directement par le client, et son identité n'est JAMAIS remontée ici —
+  // on ne sélectionne même pas son nom, pour qu'elle ne transite jamais
+  // vers la page. Cf. consignes Rose du 2026-11-25 et du 14/12/2026 : au
+  // gros œuvre, seul l'échéancier du technicien est utilisé ; c'est à
+  // partir du second œuvre qu'on ajoute ces autres professionnels, donc
+  // on ne les affiche/ajoute que pour la phase ouverte du projet, et
+  // jamais au gros œuvre.
+  const currentPhase = project.phase || "gros_oeuvre";
+  const { data: externalProviders } =
+    currentPhase !== "gros_oeuvre"
+      ? await supabase
+          .from("project_milestones")
+          .select("id, title, amount, paid_at, declared_by_id, artisan_id")
+          .eq("project_id", id)
+          .eq("phase", currentPhase)
+          .not("declared_by_id", "is", null)
+      : { data: null };
+
+  const canAddExternalProvider = isArtisan && !isAdmin && myTrade === "Chef de chantier" && currentPhase !== "gros_oeuvre";
 
   // Échéancier d'exécution (gros œuvre) d'un architecte en suivi de
   // chantier : track='execution', toujours payé à l'architecte, mais
@@ -867,6 +891,88 @@ export default async function ProjectPage({ params, searchParams }) {
                 </form>
               </div>
             )}
+
+          {/* Prestataires externes occasionnels (menuisier, charpentier pour
+              le second œuvre, carreleur etc. pour les finitions) : jamais
+              rattachés à l'échéancier d'un artisan du projet, payés
+              directement par le client, et jamais visibles nommément —
+              seul l'intitulé du métier l'est. Jamais au gros œuvre. */}
+          {(externalProviders?.length > 0 || canAddExternalProvider) && (
+            <div className="mb-6 rounded-lg bg-white shadow-card p-4">
+              <p className="mb-3 text-xs font-bold uppercase tracking-wide text-gray-400">
+                Prestataires externes — {PROJECT_PHASE_LABELS[currentPhase]}
+              </p>
+
+              {(externalProviders || []).length > 0 && (
+                <ul className="flex flex-col gap-2">
+                  {externalProviders.map((m) => (
+                    <li key={m.id} className="flex items-center justify-between rounded-lg bg-gray-50 p-3 text-sm">
+                      <div>
+                        <p className="font-semibold text-ink">{m.title}</p>
+                        <p className="text-gray-500">
+                          {Number(m.amount || 0).toLocaleString("fr-FR")} {project.currency || "XOF"}
+                          {m.paid_at ? " · Payé" : " · En attente de paiement"}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        {isClient && !m.paid_at && (
+                          <Link
+                            href={`/projects/${project.id}/milestones/${m.id}/payer`}
+                            className="rounded-md bg-forest px-3 py-1.5 text-xs font-bold text-white hover:bg-forest-dark"
+                          >
+                            Effectuer le virement pour valider l'étape
+                          </Link>
+                        )}
+                        {m.declared_by_id === user.id && !m.paid_at && (
+                          <form action={removeExternalProvider}>
+                            <input type="hidden" name="milestoneId" value={m.id} />
+                            <input type="hidden" name="projectId" value={project.id} />
+                            <button type="submit" className="text-xs font-medium text-gray-400 hover:text-brand">
+                              Retirer
+                            </button>
+                          </form>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              {canAddExternalProvider && (
+                <form action={addExternalProvider} className="mt-4 grid grid-cols-1 gap-2 border-t border-gray-100 pt-4 sm:grid-cols-4">
+                  <input type="hidden" name="projectId" value={project.id} />
+                  <select name="label" required className="rounded-md border border-gray-300 p-2 text-sm sm:col-span-2">
+                    <option value="">Métier du prestataire</option>
+                    {CONSTRUCTION_SERVICES.filter((s) => s !== "Chef de chantier").map((s) => (
+                      <option key={s} value={s}>{s}</option>
+                    ))}
+                  </select>
+                  <input
+                    type="tel"
+                    name="providerPhone"
+                    required
+                    placeholder="Téléphone du prestataire"
+                    className="rounded-md border border-gray-300 p-2 text-sm"
+                  />
+                  <input
+                    type="number"
+                    name="amount"
+                    required
+                    min="0"
+                    step="0.01"
+                    placeholder={`Montant (${project.currency || "XOF"})`}
+                    className="rounded-md border border-gray-300 p-2 text-sm"
+                  />
+                  <SubmitButton
+                    pendingLabel="Ajout…"
+                    className="rounded-md bg-forest px-3 py-2 text-xs font-bold text-white hover:opacity-90 sm:col-span-4"
+                  >
+                    + Ajouter ce prestataire (son identité ne sera jamais montrée au client)
+                  </SubmitButton>
+                </form>
+              )}
+            </div>
+          )}
 
           {/* Suivi de chantier (gros œuvre) d'un architecte : échéancier à
               part de ses honoraires, mais toujours payé à lui. */}

@@ -631,6 +631,13 @@ export async function addExternalProvider(formData) {
     redirect(`/projects/${projectId}?error=${encodeURIComponent("Tu ne peux pas te déclarer toi-même comme prestataire externe.")}`);
   }
 
+  // Étiqueté avec la phase en cours du chantier (second œuvre, finitions...)
+  // pour s'afficher au bon endroit du parcours. Cf. consigne Rose du
+  // 14/12/2026 : les prestataires externes (menuisier, charpentier...)
+  // se déclarent au second œuvre, les carreleurs etc. aux finitions —
+  // jamais au gros œuvre, qui reste uniquement l'échéancier du technicien.
+  const { data: projectForPhase } = await supabase.from("projects").select("phase").eq("id", projectId).single();
+
   const { error } = await supabase.from("project_milestones").insert({
     project_id: projectId,
     artisan_id: providerProfile.id,
@@ -639,6 +646,7 @@ export async function addExternalProvider(formData) {
     title: label,
     order_index: 1,
     amount,
+    phase: projectForPhase?.phase || "gros_oeuvre",
   });
 
   if (error) {
