@@ -224,22 +224,22 @@ function GapInsertion({ projectId, artisanId, afterMilestoneId, items, sharedDoc
   const [open, setOpen] = useState(false);
   return (
     <div className="flex gap-3">
-      <div className="flex w-6 shrink-0 flex-col items-center">
+      <div className="flex w-9 shrink-0 flex-col items-center">
         {canAdd ? (
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
             title="Ajouter un paiement, un document, un rendez-vous ou autre chose ici"
-            className="flex h-4 w-4 items-center justify-center rounded-full border border-dashed border-gray-300 text-[11px] font-bold leading-none text-gray-400 hover:border-brand hover:text-brand"
+            className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-dashed border-gray-300 text-sm font-bold leading-none text-gray-400 hover:border-brand hover:text-brand"
           >
             +
           </button>
         ) : (
-          <div className="h-1.5 w-1.5 rounded-full bg-gray-200" />
+          <div className="h-2 w-2 rounded-full bg-gray-200" />
         )}
-        {hasLineBelow && <div className="mt-1 w-px flex-1 border-l border-dashed border-gray-200" />}
+        {hasLineBelow && <div className="mt-1 w-1 flex-1 rounded-full bg-gray-200" />}
       </div>
-      <div className="flex-1 pb-6">
+      <div className="flex-1 pb-8">
         {(sharedDocs || []).map((d) => (
           <SharedDocumentItem key={d.id} doc={d} />
         ))}
@@ -460,24 +460,30 @@ export default function ProjectJourney({
 
       {/* Contrat — premier maillon du parcours. */}
       <div className="flex gap-3">
-        <div className="flex w-6 shrink-0 flex-col items-center">
+        <div className="flex w-9 shrink-0 flex-col items-center">
           <div
-            className={`h-2.5 w-2.5 rounded-full ${contractSignedAt ? "bg-forest" : "border-2 border-dashed border-gray-300 bg-white"}`}
-          />
-          <div className={`mt-1 w-px flex-1 ${contractSignedAt ? "bg-forest" : "border-l border-dashed border-gray-300"}`} />
-        </div>
-        <div className="flex-1 pb-8">
-          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <p className="text-sm font-bold text-ink">Contrat</p>
-            <span className="text-xs text-gray-500">
-              {contractSignedAt ? `Signé le ${formatDate(contractSignedAt)}` : "En attente de signature"}
-            </span>
+            className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold shadow-sm ${
+              contractSignedAt ? "bg-forest text-white" : "border-2 border-dashed border-gray-300 bg-white text-gray-400"
+            }`}
+          >
+            {contractSignedAt ? "✓" : "📄"}
           </div>
-          {!contractSignedAt && contractHref && (
-            <Link href={contractHref} className="mt-1 inline-block text-xs font-bold text-brand hover:underline">
-              Consulter et signer le contrat →
-            </Link>
-          )}
+          <div className={`mt-1 w-1 flex-1 rounded-full ${contractSignedAt ? "bg-forest" : "bg-gray-200"}`} />
+        </div>
+        <div className="flex-1 pb-10">
+          <div className="rounded-xl border border-gray-200 bg-white p-3 shadow-card">
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <p className="text-sm font-bold text-ink">Contrat</p>
+              <span className="text-xs text-gray-500">
+                {contractSignedAt ? `Signé le ${formatDate(contractSignedAt)}` : "En attente de signature"}
+              </span>
+            </div>
+            {!contractSignedAt && contractHref && (
+              <Link href={contractHref} className="mt-1 inline-block text-xs font-bold text-brand hover:underline">
+                Consulter et signer le contrat →
+              </Link>
+            )}
+          </div>
         </div>
       </div>
 
@@ -510,18 +516,22 @@ export default function ProjectJourney({
         // nouvelle règle "document déposé + client payé" avant de pouvoir
         // valider l'étape.
 
+        const isDone = m.paid_at || m.is_completed;
         return (
           <div key={m.id}>
             <div className="flex gap-3">
-              <div className="flex w-6 shrink-0 flex-col items-center">
+              <div className="flex w-9 shrink-0 flex-col items-center">
                 <div
-                  className={`h-2.5 w-2.5 rounded-full ${
-                    m.paid_at || m.is_completed ? "bg-forest" : "border-2 border-dashed border-gray-300 bg-white"
+                  className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold shadow-sm ${
+                    isDone ? "bg-forest text-white" : "border-2 border-dashed border-gray-300 bg-white text-gray-400"
                   }`}
-                />
-                <div className={`mt-1 w-px flex-1 ${m.paid_at || m.is_completed ? "bg-forest" : "border-l border-dashed border-gray-300"}`} />
+                >
+                  {isDone ? "✓" : i + 1}
+                </div>
+                <div className={`mt-1 w-1 flex-1 rounded-full ${isDone ? "bg-forest" : "bg-gray-200"}`} />
               </div>
-              <div className="flex-1 pb-8">
+              <div className="flex-1 pb-10">
+                <div className="rounded-xl border border-gray-200 bg-white p-3 shadow-card">
                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                   <p className="text-sm font-bold text-ink">{m.title}</p>
                   <span className="text-xs text-gray-500">{status}</span>
@@ -662,6 +672,7 @@ export default function ProjectJourney({
                 )}
 
                 <EducationBlock content={education} />
+                </div>
               </div>
             </div>
 

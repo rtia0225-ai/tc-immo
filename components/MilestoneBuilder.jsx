@@ -85,94 +85,110 @@ export default function MilestoneBuilder({ trade, initialRows }) {
           </button>
         )}
       </div>
-      <p className="mb-3 text-xs text-gray-500">{ruleText}</p>
+      <p className="mb-4 text-xs text-gray-500">{ruleText}</p>
 
-      {/* Tableau : une ligne = une étape, 4 colonnes bien visibles. */}
-      <div className="overflow-x-auto rounded-lg border border-gray-200">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="bg-gray-50 text-left text-xs font-semibold text-gray-500">
-              <th className="px-2 py-2">Étape</th>
-              <th className="w-16 px-2 py-2">%</th>
-              <th className="px-2 py-2 text-brand">Livrable(s), séparés par une virgule</th>
-              <th className="px-2 py-2">Équipe (téléphones, optionnel)</th>
-              <th className="w-6 px-1 py-2" />
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row, i) => (
-              <tr key={i} className="border-t border-gray-100">
-                <td className="p-1.5">
-                  <input
-                    name="milestoneTitle"
-                    value={row.title}
-                    onChange={(e) => updateRow(i, "title", e.target.value)}
-                    required
-                    readOnly={isSingleInstallment}
-                    placeholder="ex: Fondations terminées"
-                    className={`w-full rounded-md border border-gray-300 p-1.5 text-sm ${isSingleInstallment ? "bg-gray-50" : ""}`}
-                  />
-                </td>
-                <td className="p-1.5">
-                  <input
-                    name="milestonePercentage"
-                    type="number"
-                    min="0"
-                    max="100"
-                    step="0.1"
-                    value={row.percentage}
-                    onChange={(e) => updateRow(i, "percentage", e.target.value)}
-                    required
-                    readOnly={isSingleInstallment}
-                    placeholder="%"
-                    className={`w-full rounded-md border border-gray-300 p-1.5 text-sm ${isSingleInstallment ? "bg-gray-50" : ""}`}
-                  />
-                </td>
-                <td className="p-1.5">
-                  <input
-                    name="milestoneDeliverable"
-                    value={row.deliverable || ""}
-                    onChange={(e) => updateRow(i, "deliverable", e.target.value)}
-                    required
-                    placeholder="ex: plan d'esquisse signé, photos du terrain"
-                    title="Plusieurs livrables ? Séparez-les par une virgule."
-                    className="w-full rounded-md border border-gray-300 p-1.5 text-sm"
-                  />
-                </td>
-                <td className="p-1.5">
-                  <input
-                    name="milestoneTeamPhones"
-                    value={row.teamPhones || ""}
-                    onChange={(e) => updateRow(i, "teamPhones", e.target.value)}
-                    placeholder="ex: 0701020304, 0709998888"
-                    className="w-full rounded-md border border-gray-300 p-1.5 text-sm"
-                  />
-                </td>
-                <td className="p-1.5 text-center">
-                  {canRemoveRow(rows.length) && (
-                    <button
-                      type="button"
-                      onClick={() => removeRow(i)}
-                      aria-label="Supprimer cette étape"
-                      className="text-gray-400 hover:text-brand"
-                    >
-                      ✕
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      {/* Une étape = une carte, reliée à la suivante par une ligne
+          verticale bien visible : on doit voir le processus descendre,
+          pas une grille resserrée illisible sur téléphone. */}
+      <div className="flex flex-col">
+        {rows.map((row, i) => {
+          const isLast = i === rows.length - 1;
+          return (
+            <div key={i} className="flex gap-3">
+              <div className="flex w-9 shrink-0 flex-col items-center">
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand text-sm font-bold text-white shadow-sm">
+                  {i + 1}
+                </div>
+                {!isLast && <div className="mt-1 w-0.5 flex-1 bg-gray-200" />}
+              </div>
+
+              <div className="flex-1 pb-6">
+                <div className="rounded-xl border border-gray-200 bg-white p-3 shadow-card">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wide text-gray-400">Étape {i + 1}</span>
+                    {canRemoveRow(rows.length) && (
+                      <button
+                        type="button"
+                        onClick={() => removeRow(i)}
+                        aria-label="Supprimer cette étape"
+                        className="text-gray-400 hover:text-brand"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="mt-2 flex flex-col gap-3">
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-gray-600">Titre de l'étape</label>
+                      <input
+                        name="milestoneTitle"
+                        value={row.title}
+                        onChange={(e) => updateRow(i, "title", e.target.value)}
+                        required
+                        readOnly={isSingleInstallment}
+                        placeholder="ex: Fondations terminées"
+                        className={`w-full rounded-md border border-gray-300 p-2 text-sm ${isSingleInstallment ? "bg-gray-50" : ""}`}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-gray-600">Pourcentage du montant total</label>
+                      <div className="relative">
+                        <input
+                          name="milestonePercentage"
+                          type="number"
+                          min="0"
+                          max="100"
+                          step="0.1"
+                          value={row.percentage}
+                          onChange={(e) => updateRow(i, "percentage", e.target.value)}
+                          required
+                          readOnly={isSingleInstallment}
+                          placeholder="%"
+                          className={`w-28 rounded-md border border-gray-300 p-2 text-sm ${isSingleInstallment ? "bg-gray-50" : ""}`}
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-brand">Livrable(s), séparés par une virgule</label>
+                      <input
+                        name="milestoneDeliverable"
+                        value={row.deliverable || ""}
+                        onChange={(e) => updateRow(i, "deliverable", e.target.value)}
+                        required
+                        placeholder="ex: plan d'esquisse signé, photos du terrain"
+                        title="Plusieurs livrables ? Séparez-les par une virgule."
+                        className="w-full rounded-md border border-gray-300 p-2 text-sm"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-gray-600">Équipe (téléphones, optionnel)</label>
+                      <input
+                        name="milestoneTeamPhones"
+                        value={row.teamPhones || ""}
+                        onChange={(e) => updateRow(i, "teamPhones", e.target.value)}
+                        placeholder="ex: 0701020304, 0709998888"
+                        className="w-full rounded-md border border-gray-300 p-2 text-sm"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })}
       </div>
 
       {!isSingleInstallment && (
-        <button type="button" onClick={addRow} className="mt-2 text-sm font-medium text-forest hover:underline">
+        <button type="button" onClick={addRow} className="mb-2 ml-12 text-sm font-medium text-forest hover:underline">
           + Ajouter une étape
         </button>
       )}
 
-      <p className={`mt-2 text-xs ${total === 100 ? "text-forest" : "text-brand"}`}>
+      <p className={`ml-12 text-xs ${total === 100 ? "text-forest" : "text-brand"}`}>
         Total : {total}% {total !== 100 && ", doit être égal à 100%"}
         {!isSingleInstallment && !isFlexibleMinimum && rows.length < MIN_INSTALLMENTS_OTHER_TRADES && (
           <span className="ml-2">, minimum {MIN_INSTALLMENTS_OTHER_TRADES} étapes</span>
