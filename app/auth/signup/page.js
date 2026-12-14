@@ -1,6 +1,6 @@
 import { signup } from "../actions";
 import Link from "next/link";
-import { CI_CITIES, BIO_EXAMPLES } from "@/lib/constants";
+import { CI_CITIES } from "@/lib/constants";
 import ArtisanRegistrationExtras from "@/components/ArtisanRegistrationExtras";
 import CitySelect from "@/components/CitySelect";
 import CountryAndCitySelect from "@/components/CountryAndCitySelect";
@@ -174,46 +174,31 @@ export default async function SignupPage({ searchParams }) {
             technicians={technicians}
             interviewSlots={interviewSlots}
             skipInterview={inviteValid}
-          >
-            {(trade) => (
-              <>
-                <div>
-                  <label className="mb-2 block text-sm font-medium">Mobilité</label>
-                  <div className="flex flex-col gap-2">
-                    <label className="flex items-center gap-2 text-sm">
-                      <input type="radio" name="mobilityScope" value="all" defaultChecked />
-                      Disponible partout en Côte d'Ivoire
-                    </label>
-                    <label className="flex items-center gap-2 text-sm">
-                      <input type="radio" name="mobilityScope" value="selected" />
-                      Villes spécifiques uniquement
-                    </label>
-                  </div>
-                  <div className="mt-2">
-                    <CitySelect cities={CI_CITIES} name="mobilityCities" multiple placeholder="Ajouter une ville..." />
-                  </div>
+            beforeDescription={
+              <div>
+                <label className="mb-2 block text-sm font-medium">Mobilité</label>
+                <div className="flex flex-col gap-2">
+                  <label className="flex items-center gap-2 text-sm">
+                    <input type="radio" name="mobilityScope" value="all" defaultChecked />
+                    Disponible partout en Côte d'Ivoire
+                  </label>
+                  <label className="flex items-center gap-2 text-sm">
+                    <input type="radio" name="mobilityScope" value="selected" />
+                    Villes spécifiques uniquement
+                  </label>
                 </div>
-
-                <div>
-                  <label className="mb-1 block text-sm font-medium">Description</label>
-                  <textarea
-                    name="bio"
-                    rows={5}
-                    placeholder={BIO_EXAMPLES[trade] || BIO_EXAMPLES.default}
-                    className="w-full rounded-lg border border-gray-300 p-2"
-                  />
-                  <p className="mt-1 text-xs text-gray-500">
-                    Au moins un petit paragraphe (pas de description trop courte comme « maçon sérieux »).
-                  </p>
+                <div className="mt-2">
+                  <CitySelect cities={CI_CITIES} name="mobilityCities" multiple placeholder="Ajouter une ville..." />
                 </div>
-
-                <div>
-                  <label className="mb-1 block text-sm font-medium">Années d'expérience</label>
-                  <input type="number" name="yearsExperience" min="0" defaultValue="0" className="w-full rounded-lg border border-gray-300 p-2" />
-                </div>
-              </>
-            )}
-          </ArtisanRegistrationExtras>
+              </div>
+            }
+            afterDescription={
+              <div>
+                <label className="mb-1 block text-sm font-medium">Années d'expérience</label>
+                <input type="number" name="yearsExperience" min="0" defaultValue="0" className="w-full rounded-lg border border-gray-300 p-2" />
+              </div>
+            }
+          />
         )}
 
         <label className="flex items-start gap-2 text-sm text-gray-600">

@@ -5,7 +5,7 @@ import TradeAndServices from "@/components/TradeAndServices";
 import InterviewSlotPicker from "@/components/InterviewSlotPicker";
 import RecruiterSelect from "@/components/RecruiterSelect";
 import PaymentMethodFields from "@/components/PaymentMethodFields";
-import { EMERGENCY_CONTACT_TRADES, SENSITIVE_PROFILE_DATA_DISABLED } from "@/lib/constants";
+import { EMERGENCY_CONTACT_TRADES, SENSITIVE_PROFILE_DATA_DISABLED, BIO_EXAMPLES } from "@/lib/constants";
 
 // Regroupe tous les champs d'inscription professionnel : le contact d'un
 // proche (demandé le 08/12/2026 — Rose ne veut plus ça pour les
@@ -16,7 +16,13 @@ import { EMERGENCY_CONTACT_TRADES, SENSITIVE_PROFILE_DATA_DISABLED } from "@/lib
 // Tout regroupé ici (plutôt que séparé comme avant entre deux blocs de la
 // page) car le contact d'un proche a maintenant besoin de connaître le
 // métier choisi plus bas dans le formulaire.
-export default function ArtisanRegistrationExtras({ technicians, interviewSlots, skipInterview, children }) {
+// Une Server Component (la page) ne peut pas passer de fonction en
+// "children" à une Client Component (erreur "Functions cannot be passed
+// directly to Client Components") : le champ Description, qui dépend du
+// métier choisi plus bas dans le même formulaire, est donc géré ici
+// directement plutôt que via un children(trade) — bug du 14/12/2026,
+// repéré par Rose au premier essai sur le formulaire d'inscription.
+export default function ArtisanRegistrationExtras({ technicians, interviewSlots, skipInterview, beforeDescription, afterDescription }) {
   const [trade, setTrade] = useState("");
 
   const needsEmergencyContact = EMERGENCY_CONTACT_TRADES.includes(trade);
@@ -63,7 +69,22 @@ export default function ArtisanRegistrationExtras({ technicians, interviewSlots,
 
         <TradeAndServices onTradeChange={setTrade} />
         {requiresInterview && <InterviewSlotPicker slots={interviewSlots} />}
-        {typeof children === "function" ? children(trade) : children}
+        {beforeDescription}
+
+        <div>
+          <label className="mb-1 block text-sm font-medium">Description</label>
+          <textarea
+            name="bio"
+            rows={5}
+            placeholder={BIO_EXAMPLES[trade] || BIO_EXAMPLES.default}
+            className="w-full rounded-lg border border-gray-300 p-2"
+          />
+          <p className="mt-1 text-xs text-gray-500">
+            Au moins un petit paragraphe (pas de description trop courte comme « maçon sérieux »).
+          </p>
+        </div>
+
+        {afterDescription}
       </div>
     </>
   );
