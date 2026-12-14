@@ -6,6 +6,7 @@ import { CI_CITIES, CONSTRUCTION_SERVICES, MAX_REALISATION_PHOTOS, BIO_EXAMPLES 
 import FileInputButton from "@/components/FileInputButton";
 import DirectUploadForm from "@/components/DirectUploadForm";
 import TradeAndServices from "@/components/TradeAndServices";
+import BioFieldWithCounter from "@/components/BioFieldWithCounter";
 import CitySelect from "@/components/CitySelect";
 import CountryAndCitySelect from "@/components/CountryAndCitySelect";
 import ProfileCompletionIntro from "@/components/ProfileCompletionIntro";
@@ -252,16 +253,11 @@ export default async function ProfileEditPage({ searchParams }) {
 
             <div>
               <label className="mb-1 block text-sm font-medium">Description (visible sur votre profil)</label>
-              <textarea
-                name="bio"
-                rows={6}
+              <BioFieldWithCounter
+                trade={artisan?.trade}
                 defaultValue={artisan?.bio || ""}
                 placeholder={BIO_EXAMPLES[artisan?.trade] || BIO_EXAMPLES.default}
-                className="w-full rounded-lg border border-gray-300 p-2"
               />
-              <p className="mt-1 text-xs text-gray-500">
-                Au moins un petit paragraphe (pas de description trop courte comme « maçon sérieux »).
-              </p>
             </div>
 
             <div>

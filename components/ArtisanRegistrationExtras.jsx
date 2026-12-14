@@ -6,6 +6,7 @@ import InterviewSlotPicker from "@/components/InterviewSlotPicker";
 import RecruiterSelect from "@/components/RecruiterSelect";
 import PaymentMethodFields from "@/components/PaymentMethodFields";
 import { EMERGENCY_CONTACT_TRADES, SENSITIVE_PROFILE_DATA_DISABLED, BIO_EXAMPLES } from "@/lib/constants";
+import { countWords, minBioWordsForTrade } from "@/lib/profileCompletion";
 
 // Regroupe tous les champs d'inscription professionnel : le contact d'un
 // proche (demandé le 08/12/2026 — Rose ne veut plus ça pour les
@@ -24,8 +25,12 @@ import { EMERGENCY_CONTACT_TRADES, SENSITIVE_PROFILE_DATA_DISABLED, BIO_EXAMPLES
 // repéré par Rose au premier essai sur le formulaire d'inscription.
 export default function ArtisanRegistrationExtras({ technicians, interviewSlots, skipInterview, beforeDescription, afterDescription }) {
   const [trade, setTrade] = useState("");
+  const [bio, setBio] = useState("");
 
   const needsEmergencyContact = EMERGENCY_CONTACT_TRADES.includes(trade);
+  const requiredBioWords = minBioWordsForTrade(trade);
+  const bioWordCount = countWords(bio);
+  const bioHasEnoughWords = bioWordCount >= requiredBioWords;
   // Un lien d'invitation envoyé par Rose signifie qu'elle a déjà
   // rencontré/validé la personne : pas besoin de repasser par la prise de
   // rendez-vous visio.
@@ -76,11 +81,13 @@ export default function ArtisanRegistrationExtras({ technicians, interviewSlots,
           <textarea
             name="bio"
             rows={5}
+            value={bio}
+            onChange={(e) => setBio(e.target.value)}
             placeholder={BIO_EXAMPLES[trade] || BIO_EXAMPLES.default}
             className="w-full rounded-lg border border-gray-300 p-2"
           />
-          <p className="mt-1 text-xs text-gray-500">
-            Au moins un petit paragraphe (pas de description trop courte comme « maçon sérieux »).
+          <p className={`mt-1 text-xs ${bioHasEnoughWords ? "text-forest" : "text-gray-500"}`}>
+            {bioWordCount} / {requiredBioWords} mots minimum
           </p>
         </div>
 
