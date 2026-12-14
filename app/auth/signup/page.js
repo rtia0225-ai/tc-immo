@@ -211,11 +211,6 @@ export default async function SignupPage({ searchParams }) {
                   <label className="mb-1 block text-sm font-medium">Années d'expérience</label>
                   <input type="number" name="yearsExperience" min="0" defaultValue="0" className="w-full rounded-lg border border-gray-300 p-2" />
                 </div>
-
-                <div>
-                  <label className="mb-1 block text-sm font-medium">Tarification</label>
-                  <textarea name="pricingInfo" rows={2} placeholder="ex: 25 000 XOF / jour, ou sur devis par contrat" className="w-full rounded-lg border border-gray-300 p-2" />
-                </div>
               </>
             )}
           </ArtisanRegistrationExtras>

@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { containsPhoneNumber, containsEmailAddress, containsExternalPlatformMention } from "@/lib/phoneFilter";
 import { MAX_REALISATION_PHOTOS } from "@/lib/constants";
 import { SENSITIVE_PROFILE_DATA_DISABLED } from "@/lib/constants";
-import { computeProfileCompletionPoints, meetsMinimumRequirements, countWords, MIN_BIO_WORDS } from "@/lib/profileCompletion";
+import { computeProfileCompletionPoints, meetsMinimumRequirements, countWords, minBioWordsForTrade } from "@/lib/profileCompletion";
 
 // Recalcule et enregistre les points de complétion (lib/profileCompletion.js)
 // après toute modification touchant la photo de profil, la description ou
@@ -186,42 +186,42 @@ export async function updateArtisanProfile(formData) {
   const services = formData.getAll("services"); // plusieurs cases cochées
   const bio = formData.get("bio");
   const yearsExperience = formData.get("yearsExperience");
-  const pricingInfo = formData.get("pricingInfo");
   const mobilityScope = formData.get("mobilityScope"); // 'all' ou 'selected'
   const mobilityCities = formData.getAll("mobilityCities");
 
-  // Tout ce que le client peut lire (description, tarification) ne doit
-  // jamais contenir de numéro de téléphone, même règle que la messagerie.
-  if (containsPhoneNumber(bio) || containsPhoneNumber(pricingInfo)) {
+  // Ce que le client peut lire (description) ne doit jamais contenir de
+  // numéro de téléphone, même règle que la messagerie.
+  if (containsPhoneNumber(bio)) {
     redirect(
       `/dashboard/profile?error=${encodeURIComponent(
-        "Votre description ou votre tarification contient un numéro de téléphone. Retirez-le : les échanges de coordonnées ne sont pas autorisés sur la plateforme."
+        "Votre description contient un numéro de téléphone. Retirez-le : les échanges de coordonnées ne sont pas autorisés sur la plateforme."
       )}`
     );
   }
-  if (containsEmailAddress(bio) || containsEmailAddress(pricingInfo)) {
+  if (containsEmailAddress(bio)) {
     redirect(
       `/dashboard/profile?error=${encodeURIComponent(
-        "Votre description ou votre tarification contient une adresse e-mail. Retirez-la : les échanges de coordonnées ne sont pas autorisés sur la plateforme."
+        "Votre description contient une adresse e-mail. Retirez-la : les échanges de coordonnées ne sont pas autorisés sur la plateforme."
       )}`
     );
   }
-  if (containsExternalPlatformMention(bio) || containsExternalPlatformMention(pricingInfo)) {
+  if (containsExternalPlatformMention(bio)) {
     redirect(
       `/dashboard/profile?error=${encodeURIComponent(
-        "Votre description ou votre tarification mentionne un réseau social, une appli externe, ou le nom d'une entreprise/cabinet. Retirez cette mention : les échanges doivent rester sur la plateforme."
+        "Votre description mentionne un réseau social, une appli externe, ou le nom d'une entreprise/cabinet. Retirez cette mention : les échanges doivent rester sur la plateforme."
       )}`
     );
   }
 
   // Description minimale obligatoire (demande de Rose du 10/12/2026) :
-  // pas de description vide, trop courte ou qui ne dit rien. Un petit
-  // paragraphe minimum, sur le modèle de l'exemple affiché dans le
-  // formulaire.
-  if (countWords(bio) < MIN_BIO_WORDS) {
+  // pas de description vide, trop courte ou qui ne dit rien. Minimum
+  // calé sur le nombre de mots de l'exemple affiché pour le métier
+  // choisi, pas un chiffre fixe (demande de Rose du 14/12/2026).
+  const requiredBioWords = minBioWordsForTrade(trade);
+  if (countWords(bio) < requiredBioWords) {
     redirect(
       `/dashboard/profile?error=${encodeURIComponent(
-        `Votre description est trop courte (au moins ${MIN_BIO_WORDS} mots) : décrivez votre expérience et ce qui vous distingue, comme dans l'exemple affiché.`
+        `Votre description est trop courte (au moins ${requiredBioWords} mots) : décrivez votre expérience et ce qui vous distingue, comme dans l'exemple affiché.`
       )}`
     );
   }
@@ -233,7 +233,6 @@ export async function updateArtisanProfile(formData) {
       services,
       bio,
       years_experience: yearsExperience ? Number(yearsExperience) : 0,
-      pricing_info: pricingInfo,
       mobility_scope: mobilityScope,
       mobility_cities: mobilityScope === "selected" ? mobilityCities : [],
     })

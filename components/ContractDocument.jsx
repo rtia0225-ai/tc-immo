@@ -80,6 +80,14 @@ export default function ContractDocument({ paragraphs }) {
       {paragraphs.map((p, i) => (
         <ContractParagraph key={i} text={p} />
       ))}
+      {/* Signature de Mokou Joelle (Gérante), présente sur les contrats
+          PDF fournis par Rose — oubliée lors de la reproduction du
+          contenu le 14/12/2026, ajoutée ici côté « Pour TCHolding-Immo ». */}
+      <img
+        src="/signatures/mokou-joelle-signature.png"
+        alt="Signature de Mokou Joelle, Gérante"
+        className="mt-1 h-16 w-auto"
+      />
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { ensureProfile } from "@/lib/ensureProfile";
 import { toAuthIdentity } from "@/lib/authIdentity";
 import { containsPhoneNumber, containsEmailAddress, containsExternalPlatformMention } from "@/lib/phoneFilter";
-import { countWords, MIN_BIO_WORDS } from "@/lib/profileCompletion";
+import { countWords, minBioWordsForTrade } from "@/lib/profileCompletion";
 
 export async function signup(formData) {
   const supabase = createClient();
@@ -53,7 +53,6 @@ export async function signup(formData) {
   const trade = formData.get("trade");
   const bio = formData.get("bio");
   const yearsExperience = formData.get("yearsExperience");
-  const pricingInfo = formData.get("pricingInfo");
   const mobilityScope = formData.get("mobilityScope");
   const mobilityCities = formData.getAll("mobilityCities");
   const services = formData.getAll("services");
@@ -87,44 +86,46 @@ export async function signup(formData) {
     invite = data || null;
   }
 
-  // Ce que le client verra (description, tarification) ne doit jamais
-  // contenir de numéro de téléphone, même règle que la messagerie.
-  if (role === "artisan" && (containsPhoneNumber(bio) || containsPhoneNumber(pricingInfo))) {
+  // Ce que le client verra (description) ne doit jamais contenir de
+  // numéro de téléphone, même règle que la messagerie.
+  if (role === "artisan" && containsPhoneNumber(bio)) {
     const qs = new URLSearchParams({ role, ...(redirectTo ? { redirect: redirectTo } : {}) });
     redirect(
       `/auth/signup?${qs.toString()}&error=${encodeURIComponent(
-        "Votre description ou votre tarification contient un numéro de téléphone. Retirez-le : les échanges de coordonnées ne sont pas autorisés sur la plateforme."
+        "Votre description contient un numéro de téléphone. Retirez-le : les échanges de coordonnées ne sont pas autorisés sur la plateforme."
       )}`
     );
   }
 
-  if (role === "artisan" && (containsEmailAddress(bio) || containsEmailAddress(pricingInfo))) {
+  if (role === "artisan" && containsEmailAddress(bio)) {
     const qs = new URLSearchParams({ role, ...(redirectTo ? { redirect: redirectTo } : {}) });
     redirect(
       `/auth/signup?${qs.toString()}&error=${encodeURIComponent(
-        "Votre description ou votre tarification contient une adresse e-mail. Retirez-la : les échanges de coordonnées ne sont pas autorisés sur la plateforme."
+        "Votre description contient une adresse e-mail. Retirez-la : les échanges de coordonnées ne sont pas autorisés sur la plateforme."
       )}`
     );
   }
 
-  if (role === "artisan" && (containsExternalPlatformMention(bio) || containsExternalPlatformMention(pricingInfo))) {
+  if (role === "artisan" && containsExternalPlatformMention(bio)) {
     const qs = new URLSearchParams({ role, ...(redirectTo ? { redirect: redirectTo } : {}) });
     redirect(
       `/auth/signup?${qs.toString()}&error=${encodeURIComponent(
-        "Votre description ou votre tarification mentionne un réseau social, une appli externe, ou le nom d'une entreprise/cabinet. Retirez cette mention : les échanges doivent rester sur la plateforme."
+        "Votre description mentionne un réseau social, une appli externe, ou le nom d'une entreprise/cabinet. Retirez cette mention : les échanges doivent rester sur la plateforme."
       )}`
     );
   }
 
   // Description minimale obligatoire (demande de Rose du 10/12/2026) :
   // pas de description vide, trop courte ou qui ne dit rien ("ok", "bon
-  // maçon"...). Un petit paragraphe minimum, sur le modèle de l'exemple
-  // affiché dans le formulaire.
-  if (role === "artisan" && countWords(bio) < MIN_BIO_WORDS) {
+  // maçon"...). Minimum calé sur le nombre de mots de l'exemple affiché
+  // pour le métier choisi, pas un chiffre fixe (demande de Rose du
+  // 14/12/2026).
+  const requiredBioWords = minBioWordsForTrade(trade);
+  if (role === "artisan" && countWords(bio) < requiredBioWords) {
     const qs = new URLSearchParams({ role, ...(redirectTo ? { redirect: redirectTo } : {}) });
     redirect(
       `/auth/signup?${qs.toString()}&error=${encodeURIComponent(
-        `Votre description est trop courte (au moins ${MIN_BIO_WORDS} mots) : décrivez votre expérience et ce qui vous distingue, comme dans l'exemple affiché.`
+        `Votre description est trop courte (au moins ${requiredBioWords} mots) : décrivez votre expérience et ce qui vous distingue, comme dans l'exemple affiché.`
       )}`
     );
   }
@@ -147,7 +148,6 @@ export async function signup(formData) {
         trade,
         bio,
         years_experience: yearsExperience,
-        pricing_info: pricingInfo,
         mobility_scope: mobilityScope,
         mobility_cities: mobilityCities,
         services,
@@ -208,7 +208,6 @@ export async function signup(formData) {
         trade: trade || "Non spécifié",
         bio,
         years_experience: yearsExperience ? Number(yearsExperience) : 0,
-        pricing_info: pricingInfo,
         mobility_scope: mobilityScope || "selected",
         mobility_cities: mobilityScope === "selected" ? mobilityCities : [],
         services,

@@ -274,17 +274,6 @@ export default async function ProfileEditPage({ searchParams }) {
                 className="w-full rounded-lg border border-gray-300 p-2"
               />
             </div>
-
-            <div>
-              <label className="mb-1 block text-sm font-medium">Facteurs qui jouent dans votre tarif</label>
-              <textarea
-                name="pricingInfo"
-                rows={2}
-                defaultValue={artisan?.pricing_info || ""}
-                placeholder="ex: mon tarif dépend surtout de la surface du chantier, du nombre d'étages et de la complexité des finitions demandées"
-                className="w-full rounded-lg border border-gray-300 p-2"
-              />
-            </div>
           </div>
         </section>
 
