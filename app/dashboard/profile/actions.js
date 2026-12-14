@@ -188,6 +188,12 @@ export async function updateArtisanProfile(formData) {
   const yearsExperience = formData.get("yearsExperience");
   const mobilityScope = formData.get("mobilityScope"); // 'all' ou 'selected'
   const mobilityCities = formData.getAll("mobilityCities");
+  // Honoraires de consultation (Architecte/Ingénieur uniquement) : champ
+  // absent du formulaire pour les autres métiers, donc null dans ce cas.
+  const consultationFeeType = formData.get("consultationFeeType");
+  const consultationFeeRaw = formData.get("consultationFee");
+  const consultationFee =
+    consultationFeeType === "paid" && consultationFeeRaw ? Number(consultationFeeRaw) : null;
 
   // Ce que le client peut lire (description) ne doit jamais contenir de
   // numéro de téléphone, même règle que la messagerie.
@@ -235,6 +241,7 @@ export async function updateArtisanProfile(formData) {
       years_experience: yearsExperience ? Number(yearsExperience) : 0,
       mobility_scope: mobilityScope,
       mobility_cities: mobilityScope === "selected" ? mobilityCities : [],
+      consultation_fee: consultationFee,
     })
     .eq("id", user.id)
     .select("id");

@@ -7,6 +7,7 @@ import FileInputButton from "@/components/FileInputButton";
 import DirectUploadForm from "@/components/DirectUploadForm";
 import TradeAndServices from "@/components/TradeAndServices";
 import BioFieldWithCounter from "@/components/BioFieldWithCounter";
+import ConsultationFeeField from "@/components/ConsultationFeeField";
 import CitySelect from "@/components/CitySelect";
 import CountryAndCitySelect from "@/components/CountryAndCitySelect";
 import ProfileCompletionIntro from "@/components/ProfileCompletionIntro";
@@ -270,6 +271,10 @@ export default async function ProfileEditPage({ searchParams }) {
                 className="w-full rounded-lg border border-gray-300 p-2"
               />
             </div>
+
+            {(artisan?.trade === "Architecture" || artisan?.trade === "Ingénieur génie civil") && (
+              <ConsultationFeeField defaultValue={artisan?.consultation_fee} />
+            )}
           </div>
         </section>
 

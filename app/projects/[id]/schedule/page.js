@@ -90,6 +90,9 @@ export default async function ProjectSchedulePage({ params, searchParams }) {
           <label className="mb-1 block text-sm font-medium">
             Montant total convenu ({project.currency || "XOF"})
           </label>
+          {isChefDeChantier && phase === "gros_oeuvre" && (
+            <p className="mb-1 text-xs text-gray-500">Ce montant ne concerne que le gros œuvre, pas le reste du chantier.</p>
+          )}
           <input
             type="number"
             name="amount"

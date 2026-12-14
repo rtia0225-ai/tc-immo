@@ -3,6 +3,30 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { notifyNewAppointment } from "@/lib/notifications";
+import { completeSimulationCall } from "@/lib/simulation";
+
+// Clic sur "Appeler pour faire le point" dans une simulation : pas de
+// prise de créneau réelle (le bot-client ne décroche jamais), le
+// rendez-vous fictif est directement créé "terminé". Voir
+// completeSimulationCall (lib/simulation.js) pour la double vérification
+// faite côté serveur.
+export async function completeSimulationCallAction(formData) {
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/auth/login");
+
+  const projectId = formData.get("projectId");
+  const artisanId = formData.get("artisanId");
+  const milestoneId = formData.get("milestoneId");
+
+  if (user.id !== artisanId) redirect(`/projects/${projectId}`);
+
+  await completeSimulationCall({ projectId, artisanId, milestoneId });
+
+  redirect(`/projects/${projectId}`);
+}
 
 export async function requestAppointment(formData) {
   const supabase = createClient();

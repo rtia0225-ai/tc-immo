@@ -74,7 +74,7 @@ export default async function ArtisanProfilePage({ params }) {
   const { data: artisan } = await supabase
     .from("artisan_profiles")
     .select(
-      `id, trade, bio, years_experience, is_verified, is_featured, pricing_info,
+      `id, trade, bio, years_experience, is_verified, is_featured, pricing_info, consultation_fee,
        services, projects_completed, mobility_scope, mobility_cities,
        is_suspended, recruited_by_technician_id,
        profiles ( full_name, city, avatar_url, approval_status, is_test_bot ),
@@ -283,16 +283,27 @@ export default async function ArtisanProfilePage({ params }) {
                 viewerCanAct/SENSITIVE_PROFILE_DATA_DISABLED). Un visiteur
                 pas encore connecté crée d'abord un compte (nom/e-mail, pas
                 des données sensibles) avant d'atterrir dans la conversation. */}
-            <Link
-              href={
-                user
-                  ? `/messages/new?artisan=${artisan.technician?.id || artisan.id}&regarding=${artisan.id}`
-                  : `/auth/signup?role=client&redirect=${encodeURIComponent(`/messages/new?artisan=${artisan.technician?.id || artisan.id}&regarding=${artisan.id}`)}`
-              }
-              className="rounded-md bg-brand px-4 py-3 text-center text-sm font-bold text-white hover:bg-brand-dark"
-            >
-              Contacter
-            </Link>
+            <div>
+              <Link
+                href={
+                  user
+                    ? `/messages/new?artisan=${artisan.technician?.id || artisan.id}&regarding=${artisan.id}`
+                    : `/auth/signup?role=client&redirect=${encodeURIComponent(`/messages/new?artisan=${artisan.technician?.id || artisan.id}&regarding=${artisan.id}`)}`
+                }
+                className="block rounded-md bg-brand px-4 py-3 text-center text-sm font-bold text-white hover:bg-brand-dark"
+              >
+                Contacter
+              </Link>
+              {/* Honoraires de consultation préalable (devis,
+                  renseignements), fixés librement par l'Architecte/
+                  l'Ingénieur — null = gratuite, donc rien à afficher dans
+                  ce cas. Demande de Rose du 14/12/2026. */}
+              {artisan.consultation_fee > 0 && (
+                <p className="mt-1.5 text-center text-xs text-gray-500">
+                  Consultation : {Math.round(artisan.consultation_fee).toLocaleString("fr-FR")} FCFA
+                </p>
+              )}
+            </div>
             {(!viewerIsArtisan || viewerCanAct) && (
               <Link
                 href={viewerCanAct ? `/projects/new?artisan=${artisan.id}` : gatedHref(`/interet?type=project&artisan=${artisan.id}`)}

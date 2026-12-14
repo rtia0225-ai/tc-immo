@@ -852,6 +852,7 @@ export default async function ProjectPage({ params, searchParams }) {
                     otherArtisans,
                     milestoneSplits,
                     declaredTeamPhones,
+                    isSimulation: project.is_simulation,
                   },
                 };
               })}

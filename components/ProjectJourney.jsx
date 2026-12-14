@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { toggleMilestone, uploadDeliverable, shareDossier, addMilestoneSplit, removeMilestoneSplit } from "@/app/projects/milestones-actions";
-import { markAppointmentCompleted } from "@/app/appointments/actions";
+import { markAppointmentCompleted, completeSimulationCallAction } from "@/app/appointments/actions";
 import { requestAddition, reviewAdditionRequest } from "@/app/projects/activityActions";
 import FileInputButton from "@/components/FileInputButton";
 import SubmitButton from "@/components/SubmitButton";
@@ -23,7 +23,26 @@ function formatDateTime(d) {
 // rendez-vous (créneaux déjà déclarés par le professionnel, un clic = c'est
 // réservé, pas de date à taper ni de type d'appel à choisir — audio ou
 // vidéo, c'est eux qui en décident une fois en ligne).
-function CallButton({ projectId, artisanId, milestoneId, mandatory }) {
+// Dans une simulation, il n'y a personne en face pour décrocher (le
+// bot-client ne se connecte jamais) : le clic valide directement un
+// rendez-vous fictif au lieu de partir vers la vraie prise de créneau, qui
+// serait bloquée (demande de Rose du 14/12/2026).
+function CallButton({ projectId, artisanId, milestoneId, mandatory, isSimulation }) {
+  if (isSimulation) {
+    return (
+      <form action={completeSimulationCallAction} className="mt-2">
+        <input type="hidden" name="projectId" value={projectId} />
+        <input type="hidden" name="artisanId" value={artisanId} />
+        <input type="hidden" name="milestoneId" value={milestoneId} />
+        <SubmitButton
+          pendingLabel="…"
+          className="w-fit rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-white hover:opacity-90"
+        >
+          📞 Appeler pour faire le point
+        </SubmitButton>
+      </form>
+    );
+  }
   return (
     <Link
       href={`/appointments/new?artisan=${artisanId}&project=${projectId}&milestone=${milestoneId}&required=${mandatory ? "true" : "false"}`}
@@ -401,6 +420,7 @@ export default function ProjectJourney({
   otherArtisans,
   milestoneSplits,
   declaredTeamPhones,
+  isSimulation,
 }) {
   const sortedMilestones = [...(milestones || [])].sort((a, b) => a.order_index - b.order_index);
   const appointmentsByMilestone = {};
@@ -567,6 +587,7 @@ export default function ProjectJourney({
                         artisanId={artisanId}
                         milestoneId={m.id}
                         mandatory={callIsMandatory}
+                        isSimulation={isSimulation}
                       />
                     )
                   ))}
