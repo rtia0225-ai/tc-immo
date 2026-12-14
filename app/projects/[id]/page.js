@@ -864,6 +864,15 @@ export default async function ProjectPage({ params, searchParams }) {
               defaultOpenArtisanId={isArtisan ? user.id : undefined}
               viewerId={user.id}
               isArtisanViewer={isArtisan && !isAdmin}
+              // Suivi de chantier (gros œuvre) d'un architecte/ingénieur en
+              // supervision : une deuxième bulle horizontale juste à côté
+              // de sa mission, pas un bloc séparé en dessous. Demande de
+              // Rose du 14/12/2026.
+              myExecution={
+                isArchitectWithSupervision
+                  ? { projectId: project.id, currency: project.currency, executionMilestones: executionMilestones || [] }
+                  : null
+              }
             />
           </div>
 
@@ -986,8 +995,12 @@ export default async function ProjectPage({ params, searchParams }) {
               peut la renommer et en ajouter d'autres (cf.
               execution-schedule) : dès qu'il y en a plusieurs, un
               sélecteur horizontal permet de passer de l'une à l'autre,
-              comme le fil du client. Demande de Rose du 14/12/2026. */}
-          {(executionMilestones?.length > 0 || isArchitectWithSupervision || isDelegatedSiteManager) && (
+              comme le fil du client. Demande de Rose du 14/12/2026.
+              Jamais ici pour l'architecte/ingénieur lui-même : chez lui,
+              c'est une deuxième bulle horizontale à côté de sa mission
+              (cf. ProjectRoadmap, prop myExecution) — pas un bloc séparé
+              en dessous. */}
+          {!isArchitectWithSupervision && (executionMilestones?.length > 0 || isDelegatedSiteManager) && (
             <div className="mb-6 rounded-lg bg-white shadow-card p-4">
               <p className="mb-3 text-xs font-bold uppercase tracking-wide text-gray-400">Suivi de chantier</p>
 
