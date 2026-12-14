@@ -2,7 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
-import { SINGLE_INSTALLMENT_TRADES, FINAL_DOCUMENT_TRADES, MIN_INSTALLMENTS_OTHER_TRADES, PROJECT_PHASES, PROJECT_PHASE_LABELS, nextProjectPhase } from "@/lib/constants";
+import { SINGLE_INSTALLMENT_TRADES, FINAL_DOCUMENT_TRADES, MIN_INSTALLMENTS_OTHER_TRADES, PROJECT_PHASES, PROJECT_PHASE_LABELS, nextProjectPhase, SITE_SUPERVISION_TRADES } from "@/lib/constants";
 import { logClientActivity } from "@/lib/activityLog";
 import { logTimelineEvent } from "@/lib/projectTimeline";
 import { sendPush } from "@/lib/notifications";
@@ -295,10 +295,11 @@ export async function submitMilestoneSchedule(formData) {
   const milestonePercentages = formData.getAll("milestonePercentage");
   const milestoneDeliverables = formData.getAll("milestoneDeliverable");
   const milestoneTeamPhones = formData.getAll("milestoneTeamPhones");
-  // Case "je fais également le suivi de chantier" (architecte uniquement) :
-  // jamais envoyée au client, mais si cochée, l'ingénieur et le chef de
-  // chantier doivent être déclarés dès maintenant — cf. consigne Rose du
-  // 2026-11-25.
+  // Case "je fais également le suivi de chantier" (architecte et,
+  // depuis le 14/12/2026, ingénieur génie civil) : jamais envoyée au
+  // client, mais si cochée, le chef de chantier (et, pour l'architecte
+  // seulement, son ingénieur) doit être déclaré dès maintenant — cf.
+  // consigne Rose du 2026-11-25.
   const siteSupervision = formData.get("siteSupervision") === "on";
   const siteSupervisionEngineerPhone = (formData.get("siteSupervisionEngineerPhone") || "").trim();
   const siteSupervisionSiteManagerPhone = (formData.get("siteSupervisionSiteManagerPhone") || "").trim();
@@ -330,11 +331,15 @@ export async function submitMilestoneSchedule(formData) {
     redirect(`/projects/${projectId}/schedule?error=${encodeURIComponent(ruleError)}`);
   }
 
-  if (artisanForRule?.trade === "Architecture" && siteSupervision) {
-    if (!siteSupervisionEngineerPhone || !siteSupervisionSiteManagerPhone) {
+  const isEngineerTrade = artisanForRule?.trade === "Ingénieur génie civil";
+  if (SITE_SUPERVISION_TRADES.includes(artisanForRule?.trade) && siteSupervision) {
+    const missingEngineerPhone = !isEngineerTrade && !siteSupervisionEngineerPhone;
+    if (missingEngineerPhone || !siteSupervisionSiteManagerPhone) {
       redirect(
         `/projects/${projectId}/schedule?error=${encodeURIComponent(
-          "Suivi de chantier : indique le téléphone de ton ingénieur et de ton chef de chantier."
+          isEngineerTrade
+            ? "Suivi de chantier : indique le téléphone de ton chef de chantier."
+            : "Suivi de chantier : indique le téléphone de ton ingénieur et de ton chef de chantier."
         )}`
       );
     }
@@ -362,10 +367,10 @@ export async function submitMilestoneSchedule(formData) {
       .split(/[,\n]/)
       .map((p) => p.trim())
       .filter(Boolean);
-    // L'ingénieur et le chef de chantier de l'architecte interviennent sur
-    // l'ensemble du suivi : on les rattache à chaque étape, pas une seule,
-    // pour qu'il puisse leur attribuer une part sur n'importe laquelle.
-    if (artisanForRule?.trade === "Architecture" && siteSupervision) {
+    // L'ingénieur et le chef de chantier interviennent sur l'ensemble du
+    // suivi : on les rattache à chaque étape, pas une seule, pour que le
+    // professionnel puisse leur attribuer une part sur n'importe laquelle.
+    if (SITE_SUPERVISION_TRADES.includes(artisanForRule?.trade) && siteSupervision) {
       for (const p of [siteSupervisionEngineerPhone, siteSupervisionSiteManagerPhone]) {
         if (p && !teamPhones.includes(p)) teamPhones.push(p);
       }
@@ -401,7 +406,7 @@ export async function submitMilestoneSchedule(formData) {
   // doit déjà être un professionnel inscrit (même règle que les parts
   // d'étape existantes).
   let architectSiteManagerId = null;
-  if (artisanForRule?.trade === "Architecture" && siteSupervision && siteSupervisionSiteManagerPhone) {
+  if (SITE_SUPERVISION_TRADES.includes(artisanForRule?.trade) && siteSupervision && siteSupervisionSiteManagerPhone) {
     const { data: siteManagerProfile } = await supabase
       .from("profiles")
       .select("id, artisan_profiles ( id )")
@@ -418,7 +423,7 @@ export async function submitMilestoneSchedule(formData) {
       status: "pending_client_review",
       milestone_feedback_note: null,
       milestone_feedback_requested_at: null,
-      ...(artisanForRule?.trade === "Architecture"
+      ...(SITE_SUPERVISION_TRADES.includes(artisanForRule?.trade)
         ? { architect_site_supervision: siteSupervision, architect_site_manager_id: architectSiteManagerId }
         : {}),
     })

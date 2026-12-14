@@ -4,7 +4,7 @@ import { submitMilestoneSchedule } from "../../actions";
 import MilestoneBuilder from "@/components/MilestoneBuilder";
 import SiteSupervisionToggle from "@/components/SiteSupervisionToggle";
 import SubmitButton from "@/components/SubmitButton";
-import { PROJECT_PHASE_LABELS } from "@/lib/constants";
+import { PROJECT_PHASE_LABELS, SITE_SUPERVISION_TRADES } from "@/lib/constants";
 
 // L'artisan principal remplit (ou corrige) l'échéancier de paiement de ce
 // projet : étapes, pourcentages, montant total. Pré-rempli avec l'exemple
@@ -106,8 +106,8 @@ export default async function ProjectSchedulePage({ params, searchParams }) {
 
         <MilestoneBuilder trade={artisan?.trade} initialRows={initialRows} />
 
-        {artisan?.trade === "Architecture" && (
-          <SiteSupervisionToggle defaultChecked={project.architect_site_supervision} />
+        {SITE_SUPERVISION_TRADES.includes(artisan?.trade) && (
+          <SiteSupervisionToggle defaultChecked={project.architect_site_supervision} trade={artisan?.trade} />
         )}
 
         <SubmitButton
