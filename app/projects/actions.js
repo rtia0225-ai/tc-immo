@@ -2,7 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
-import { SINGLE_INSTALLMENT_TRADES, FINAL_DOCUMENT_TRADES, MIN_INSTALLMENTS_OTHER_TRADES } from "@/lib/constants";
+import { SINGLE_INSTALLMENT_TRADES, FINAL_DOCUMENT_TRADES, MIN_INSTALLMENTS_OTHER_TRADES, PROJECT_PHASES, PROJECT_PHASE_LABELS, nextProjectPhase } from "@/lib/constants";
 import { logClientActivity } from "@/lib/activityLog";
 import { logTimelineEvent } from "@/lib/projectTimeline";
 import { sendPush } from "@/lib/notifications";
@@ -156,6 +156,21 @@ export async function createProject(formData) {
   const description = formData.get("description");
   const currency = formData.get("currency") || "XOF";
 
+  // Phase de départ (Chef de chantier uniquement) : gros œuvre par défaut,
+  // mais le client peut directement démarrer en second œuvre ou finitions
+  // s'il n'a besoin que de ça. Pour les autres métiers, la notion de
+  // phase ne s'applique pas — on reste sur la valeur par défaut en base.
+  const { data: artisanForPhase } = await supabase
+    .from("artisan_profiles")
+    .select("trade")
+    .eq("id", artisanId)
+    .single();
+  const requestedPhase = formData.get("phase");
+  const phase =
+    artisanForPhase?.trade === "Chef de chantier" && PROJECT_PHASES.includes(requestedPhase)
+      ? requestedPhase
+      : "gros_oeuvre";
+
   const terrainLocation = formData.get("terrainLocation");
   const terrainLatitude = formData.get("terrainLatitude") || null;
   const terrainLongitude = formData.get("terrainLongitude") || null;
@@ -214,6 +229,7 @@ export async function createProject(formData) {
       amount: 0,
       currency,
       status: "pending_schedule",
+      phase,
       terrain_location: terrainLocation || null,
       terrain_latitude: terrainLatitude,
       terrain_longitude: terrainLongitude,
@@ -294,13 +310,14 @@ export async function submitMilestoneSchedule(formData) {
 
   const { data: project } = await supabase
     .from("projects")
-    .select("client_id, artisan_id, title")
+    .select("client_id, artisan_id, title, phase")
     .eq("id", projectId)
     .single();
 
   if (!project || project.artisan_id !== user.id) {
     redirect(`/projects/${projectId}`);
   }
+  const phase = project.phase || "gros_oeuvre";
 
   const { data: artisanForRule } = await supabase
     .from("artisan_profiles")
@@ -323,8 +340,17 @@ export async function submitMilestoneSchedule(formData) {
     }
   }
 
-  // Resoumission : on repart propre, pas d'accumulation des anciennes lignes.
-  await supabase.from("project_milestones").delete().eq("project_id", projectId).eq("artisan_id", user.id);
+  // Resoumission : on repart propre, pas d'accumulation des anciennes
+  // lignes — mais seulement celles de la phase en cours : les étapes
+  // d'une phase déjà close (ex: gros œuvre payé) ne doivent jamais être
+  // touchées quand le professionnel remplit l'échéancier de la phase
+  // suivante sur ce même projet (cf. demande de Rose du 14/12/2026).
+  await supabase
+    .from("project_milestones")
+    .delete()
+    .eq("project_id", projectId)
+    .eq("artisan_id", user.id)
+    .eq("phase", phase);
 
   const totalAmount = Number(amount) || 0;
   const milestoneRows = milestoneTitles.map((t, i) => {
@@ -352,6 +378,7 @@ export async function submitMilestoneSchedule(formData) {
       payment_percentage: pct,
       amount: Math.round((totalAmount * pct) / 100),
       team_phones: teamPhones,
+      phase,
     };
   });
 
@@ -404,10 +431,11 @@ export async function submitMilestoneSchedule(formData) {
     actorId: user.id,
   });
 
+  const phaseSuffix = artisanForRule?.trade === "Chef de chantier" ? ` (${PROJECT_PHASE_LABELS[phase]})` : "";
   await sendPush(
     project.client_id,
     "Échéancier à valider",
-    `L'échéancier de paiement pour "${project.title}" est prêt. Vérifie qu'il correspond bien à ce que vous avez convenu.`,
+    `L'échéancier de paiement pour "${project.title}"${phaseSuffix} est prêt. Vérifie qu'il correspond bien à ce que vous avez convenu.`,
     `/projects/${projectId}`
   );
 
@@ -524,7 +552,7 @@ export async function validateMilestoneSchedule(formData) {
 
   const { data: project } = await supabase
     .from("projects")
-    .select("client_id, artisan_id, title, description, amount, currency")
+    .select("client_id, artisan_id, title, description, amount, currency, phase")
     .eq("id", projectId)
     .single();
 
@@ -532,11 +560,15 @@ export async function validateMilestoneSchedule(formData) {
     redirect(`/projects/${projectId}`);
   }
 
+  // Ne liste que les étapes de la phase en cours : une phase déjà close
+  // (gros œuvre payé, par ex.) ne doit pas réapparaître dans le contrat
+  // de la phase suivante.
   const { data: milestoneRows } = await supabase
     .from("project_milestones")
     .select("title, payment_percentage, amount")
     .eq("project_id", projectId)
     .eq("artisan_id", project.artisan_id)
+    .eq("phase", project.phase || "gros_oeuvre")
     .order("order_index", { ascending: true });
 
   const { data: clientProfile } = await supabase.from("profiles").select("full_name").eq("id", user.id).single();
@@ -546,11 +578,12 @@ export async function validateMilestoneSchedule(formData) {
     .eq("id", project.artisan_id)
     .single();
 
+  const phaseLabel = artisanData?.trade === "Chef de chantier" ? PROJECT_PHASE_LABELS[project.phase || "gros_oeuvre"] : null;
   const contractContent = buildContractContent({
     clientName: clientProfile?.full_name,
     artisanName: artisanData?.profiles?.full_name,
     trade: artisanData?.trade,
-    title: project.title,
+    title: phaseLabel ? `${project.title} — ${phaseLabel}` : project.title,
     description: project.description,
     amount: project.amount,
     currency: project.currency,
@@ -634,6 +667,63 @@ export async function requestMilestoneChanges(formData) {
     project.artisan_id,
     "Modification demandée",
     `Le client a demandé une correction sur l'échéancier de "${project.title}".`,
+    `/projects/${projectId}/schedule`
+  );
+
+  redirect(`/projects/${projectId}`);
+}
+
+// Le client décide de continuer avec le même Chef de chantier pour la
+// phase suivante (second œuvre, puis finitions), une fois la phase en
+// cours intégralement payée — ou s'arrête là. Jamais automatique : c'est
+// toujours le client qui déclenche ce passage (demande de Rose du
+// 14/12/2026). Garde les étapes déjà payées de la phase précédente
+// intactes (cf. submitMilestoneSchedule, qui ne supprime que la phase en
+// cours) et fait réapparaître le parcours de validation habituel
+// (échéancier → contrat → signature) pour la nouvelle phase.
+export async function continueNextPhase(formData) {
+  const supabase = createClient();
+  const projectId = formData.get("projectId");
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/auth/login");
+
+  const { data: project } = await supabase
+    .from("projects")
+    .select("client_id, artisan_id, title, status, phase")
+    .eq("id", projectId)
+    .single();
+
+  if (!project || project.client_id !== user.id) {
+    redirect(`/projects/${projectId}`);
+  }
+
+  const { data: artisan } = await supabase
+    .from("artisan_profiles")
+    .select("trade")
+    .eq("id", project.artisan_id)
+    .single();
+
+  const next = nextProjectPhase(project.phase || "gros_oeuvre");
+  if (artisan?.trade !== "Chef de chantier" || project.status !== "released" || !next) {
+    redirect(`/projects/${projectId}`);
+  }
+
+  await supabase.from("projects").update({ phase: next, status: "pending_schedule" }).eq("id", projectId);
+
+  await logTimelineEvent(supabase, {
+    projectId,
+    eventType: "addition_requested",
+    title: `Le client continue avec ce professionnel : ${PROJECT_PHASE_LABELS[next]}`,
+    actorId: user.id,
+  });
+
+  await sendPush(
+    project.artisan_id,
+    "Nouvelle phase à démarrer",
+    `Le client souhaite continuer avec toi pour : ${PROJECT_PHASE_LABELS[next]}. Remplis l'échéancier de paiement pour cette phase.`,
     `/projects/${projectId}/schedule`
   );
 

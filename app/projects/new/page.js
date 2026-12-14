@@ -2,7 +2,7 @@ import { createProject } from "../actions";
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { uploadIdDocument } from "@/lib/idDocumentActions";
-import { ID_DOCUMENT_TYPES, SENSITIVE_PROFILE_DATA_DISABLED } from "@/lib/constants";
+import { ID_DOCUMENT_TYPES, SENSITIVE_PROFILE_DATA_DISABLED, PROJECT_PHASES, PROJECT_PHASE_LABELS } from "@/lib/constants";
 import FileInputButton from "@/components/FileInputButton";
 import DirectDocumentUploadForm from "@/components/DirectDocumentUploadForm";
 import GpsCaptureButton from "@/components/GpsCaptureButton";
@@ -201,6 +201,20 @@ export default async function NewProjectPage({ searchParams }) {
             className="w-full rounded-lg border border-gray-300 p-2"
           />
         </div>
+
+        {artisan?.trade === "Chef de chantier" && (
+          <div>
+            <label className="mb-1 block text-sm font-medium">Phase du chantier</label>
+            <select name="phase" defaultValue="gros_oeuvre" className="w-full rounded-lg border border-gray-300 p-2 text-sm">
+              {PROJECT_PHASES.map((p) => (
+                <option key={p} value={p}>{PROJECT_PHASE_LABELS[p]}</option>
+              ))}
+            </select>
+            <p className="mt-1 text-xs text-gray-500">
+              Par défaut le gros œuvre. Choisissez second œuvre ou finitions si c'est tout ce dont vous avez besoin avec ce professionnel.
+            </p>
+          </div>
+        )}
 
         <div className="border-t border-gray-100 pt-4">
           <p className="mb-3 text-xs font-bold uppercase tracking-wide text-gray-400">

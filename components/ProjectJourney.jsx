@@ -8,7 +8,7 @@ import { requestAddition, reviewAdditionRequest } from "@/app/projects/activityA
 import FileInputButton from "@/components/FileInputButton";
 import SubmitButton from "@/components/SubmitButton";
 import DirectUploadForm from "@/components/DirectUploadForm";
-import { MANDATORY_CALL_TRADES } from "@/lib/constants";
+import { MANDATORY_CALL_TRADES, PROJECT_PHASE_LABELS } from "@/lib/constants";
 
 function formatDate(d) {
   if (!d) return "";
@@ -517,8 +517,19 @@ export default function ProjectJourney({
         // valider l'étape.
 
         const isDone = m.paid_at || m.is_completed;
+        // Chef de chantier uniquement : chantier découpé en phases
+        // (gros œuvre → second œuvre → finitions), chacune avec son
+        // propre échéancier — on l'indique clairement dès que la phase
+        // change d'une étape à l'autre (demande de Rose du 14/12/2026).
+        const showPhaseHeader =
+          trade === "Chef de chantier" && m.phase && (i === 0 || sortedMilestones[i - 1].phase !== m.phase);
         return (
           <div key={m.id}>
+            {showPhaseHeader && (
+              <div className="ml-12 mb-2 mt-1 text-xs font-bold uppercase tracking-wide text-brand">
+                {PROJECT_PHASE_LABELS[m.phase] || m.phase}
+              </div>
+            )}
             <div className="flex gap-3">
               <div className="flex w-9 shrink-0 flex-col items-center">
                 <div
@@ -660,16 +671,6 @@ export default function ProjectJourney({
                   </Link>
                 )}
 
-                {isArtisan && (
-                  <MilestoneSplitManager
-                    projectId={projectId}
-                    milestoneId={m.id}
-                    milestoneAmount={m.amount}
-                    currency={currency}
-                    splits={milestoneSplits?.[m.id] || []}
-                    declaredPhones={declaredTeamPhones?.[m.id] || []}
-                  />
-                )}
 
                 <EducationBlock content={education} />
                 </div>

@@ -4,6 +4,7 @@ import { submitMilestoneSchedule } from "../../actions";
 import MilestoneBuilder from "@/components/MilestoneBuilder";
 import SiteSupervisionToggle from "@/components/SiteSupervisionToggle";
 import SubmitButton from "@/components/SubmitButton";
+import { PROJECT_PHASE_LABELS } from "@/lib/constants";
 
 // L'artisan principal remplit (ou corrige) l'échéancier de paiement de ce
 // projet : étapes, pourcentages, montant total. Pré-rempli avec l'exemple
@@ -21,7 +22,7 @@ export default async function ProjectSchedulePage({ params, searchParams }) {
   const { data: project } = await supabase
     .from("projects")
     .select(
-      "id, title, client_id, artisan_id, status, currency, milestone_feedback_note, architect_site_supervision, client:client_id ( full_name )"
+      "id, title, client_id, artisan_id, status, currency, phase, milestone_feedback_note, architect_site_supervision, client:client_id ( full_name )"
     )
     .eq("id", id)
     .single();
@@ -40,11 +41,15 @@ export default async function ProjectSchedulePage({ params, searchParams }) {
 
   // Si une proposition existe déjà (corrige après une demande du client),
   // on repart de ce qui a été rempli la dernière fois, pas de l'exemple.
+  const phase = project.phase || "gros_oeuvre";
+  const isChefDeChantier = artisan?.trade === "Chef de chantier";
+
   const { data: existingMilestones } = await supabase
     .from("project_milestones")
     .select("id, title, payment_percentage, team_phones, milestone_deliverables ( label, order_index )")
     .eq("project_id", id)
     .eq("artisan_id", user.id)
+    .eq("phase", phase)
     .order("order_index", { ascending: true });
 
   const initialRows = (existingMilestones || []).map((m) => ({
@@ -59,7 +64,10 @@ export default async function ProjectSchedulePage({ params, searchParams }) {
 
   return (
     <div className="mx-auto max-w-md px-4 py-12">
-      <h1 className="font-heading text-2xl font-bold">Échéancier de paiement</h1>
+      <h1 className="font-heading text-2xl font-bold">
+        Échéancier de paiement
+        {isChefDeChantier && <span className="text-brand"> — {PROJECT_PHASE_LABELS[phase]}</span>}
+      </h1>
       <p className="mt-1 text-sm text-gray-500">
         {project.title}, demandé par {project.client?.full_name || "le client"}
       </p>
