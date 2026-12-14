@@ -8,7 +8,13 @@ import { toAuthIdentity } from "@/lib/authIdentity";
 import { containsPhoneNumber, containsEmailAddress, containsExternalPlatformMention } from "@/lib/phoneFilter";
 import { countWords, minBioWordsForTrade } from "@/lib/profileCompletion";
 
-export async function signup(formData) {
+// Reçoit un premier paramètre (prevState) en plus de formData : nécessaire
+// pour être branchée sur useFormState (SignupForm.jsx). En cas d'erreur, on
+// renvoie désormais un objet { error } au lieu de rediriger vers une
+// nouvelle URL ?error=... — ça évite de recharger toute la page et donc
+// d'effacer ce que la personne avait déjà rempli. Demande de Rose du
+// 14/12/2026 : "c'est fatigant de tout renseigner à chaque fois".
+export async function signup(prevState, formData) {
   const supabase = createClient();
 
   const identifier = formData.get("identifier"); // email OU numéro de téléphone
@@ -30,11 +36,7 @@ export async function signup(formData) {
   // Vérifié aussi côté serveur : la case cochée côté navigateur peut être
   // contournée par quelqu'un qui le ferait exprès.
   if (!confirmAdult || !acceptTerms) {
-    const message = "Vous devez confirmer être majeur(e) et accepter les CGU pour vous inscrire.";
-    const url = redirectTo
-      ? `/auth/signup?redirect=${encodeURIComponent(redirectTo)}&error=${encodeURIComponent(message)}`
-      : `/auth/signup?error=${encodeURIComponent(message)}`;
-    return redirect(url);
+    return { error: "Vous devez confirmer être majeur(e) et accepter les CGU pour vous inscrire." };
   }
 
   // Les clients doivent obligatoirement s'inscrire avec une vraie adresse
@@ -42,11 +44,10 @@ export async function signup(formData) {
   // téléphone n'est pas accepté comme identifiant pour eux. Vérifié aussi
   // côté serveur car le champ email côté navigateur peut être contourné.
   if (role === "client" && !identifier?.includes("@")) {
-    const message = "L'inscription en tant que client se fait obligatoirement avec une adresse e-mail, le numéro de téléphone n'est pas accepté.";
-    const url = redirectTo
-      ? `/auth/signup?role=client&redirect=${encodeURIComponent(redirectTo)}&error=${encodeURIComponent(message)}`
-      : `/auth/signup?role=client&error=${encodeURIComponent(message)}`;
-    return redirect(url);
+    return {
+      error:
+        "L'inscription en tant que client se fait obligatoirement avec une adresse e-mail, le numéro de téléphone n'est pas accepté.",
+    };
   }
 
   // Champs supplémentaires, uniquement utilisés si artisan
@@ -89,30 +90,24 @@ export async function signup(formData) {
   // Ce que le client verra (description) ne doit jamais contenir de
   // numéro de téléphone, même règle que la messagerie.
   if (role === "artisan" && containsPhoneNumber(bio)) {
-    const qs = new URLSearchParams({ role, ...(redirectTo ? { redirect: redirectTo } : {}) });
-    redirect(
-      `/auth/signup?${qs.toString()}&error=${encodeURIComponent(
-        "Votre description contient un numéro de téléphone. Retirez-le : les échanges de coordonnées ne sont pas autorisés sur la plateforme."
-      )}`
-    );
+    return {
+      error:
+        "Votre description contient un numéro de téléphone. Retirez-le : les échanges de coordonnées ne sont pas autorisés sur la plateforme.",
+    };
   }
 
   if (role === "artisan" && containsEmailAddress(bio)) {
-    const qs = new URLSearchParams({ role, ...(redirectTo ? { redirect: redirectTo } : {}) });
-    redirect(
-      `/auth/signup?${qs.toString()}&error=${encodeURIComponent(
-        "Votre description contient une adresse e-mail. Retirez-la : les échanges de coordonnées ne sont pas autorisés sur la plateforme."
-      )}`
-    );
+    return {
+      error:
+        "Votre description contient une adresse e-mail. Retirez-la : les échanges de coordonnées ne sont pas autorisés sur la plateforme.",
+    };
   }
 
   if (role === "artisan" && containsExternalPlatformMention(bio)) {
-    const qs = new URLSearchParams({ role, ...(redirectTo ? { redirect: redirectTo } : {}) });
-    redirect(
-      `/auth/signup?${qs.toString()}&error=${encodeURIComponent(
-        "Votre description mentionne un réseau social, une appli externe, ou le nom d'une entreprise/cabinet. Retirez cette mention : les échanges doivent rester sur la plateforme."
-      )}`
-    );
+    return {
+      error:
+        "Votre description mentionne un réseau social, une appli externe, ou le nom d'une entreprise/cabinet. Retirez cette mention : les échanges doivent rester sur la plateforme.",
+    };
   }
 
   // Description minimale obligatoire (demande de Rose du 10/12/2026) :
@@ -122,12 +117,9 @@ export async function signup(formData) {
   // 14/12/2026).
   const requiredBioWords = minBioWordsForTrade(trade);
   if (role === "artisan" && countWords(bio) < requiredBioWords) {
-    const qs = new URLSearchParams({ role, ...(redirectTo ? { redirect: redirectTo } : {}) });
-    redirect(
-      `/auth/signup?${qs.toString()}&error=${encodeURIComponent(
-        `Votre description est trop courte (au moins ${requiredBioWords} mots) : décrivez votre expérience et ce qui vous distingue, comme dans l'exemple affiché.`
-      )}`
-    );
+    return {
+      error: `Votre description est trop courte (au moins ${requiredBioWords} mots) : décrivez votre expérience et ce qui vous distingue, comme dans l'exemple affiché.`,
+    };
   }
 
   const { email, phone } = toAuthIdentity(identifier);
@@ -165,10 +157,7 @@ export async function signup(formData) {
   });
 
   if (error) {
-    const url = redirectTo
-      ? `/auth/signup?redirect=${encodeURIComponent(redirectTo)}&error=${encodeURIComponent(error.message)}`
-      : `/auth/signup?error=${encodeURIComponent(error.message)}`;
-    return redirect(url);
+    return { error: error.message };
   }
 
   // Par sécurité (contre l'énumération d'emails), Supabase ne renvoie
@@ -176,11 +165,7 @@ export async function signup(formData) {
   // répond "succès" avec un tableau d'identités vide. C'est le seul
   // signal disponible pour détecter un compte déjà existant.
   if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-    const message = "Un compte existe déjà avec ce numéro ou cet email.";
-    const url = redirectTo
-      ? `/auth/signup?redirect=${encodeURIComponent(redirectTo)}&error=${encodeURIComponent(message)}&existing=1`
-      : `/auth/signup?error=${encodeURIComponent(message)}&existing=1`;
-    return redirect(url);
+    return { error: "Un compte existe déjà avec ce numéro ou cet email.", existing: true };
   }
 
   const userId = data.user?.id;
