@@ -4,11 +4,19 @@ import { submitExecutionSchedule } from "../../actions";
 import MilestoneBuilder from "@/components/MilestoneBuilder";
 import SubmitButton from "@/components/SubmitButton";
 
+const DEFAULT_EXECUTION_PHASE = "Gros œuvre";
+
 // Deuxième échéancier d'un architecte en suivi de chantier : le suivi
 // d'exécution / gros œuvre, distinct de ses honoraires d'architecte
 // (/schedule). Rempli soit par l'architecte lui-même, soit par le chef de
 // chantier qu'il a déclaré — l'argent reste payé à l'architecte dans tous
 // les cas. Cf. consigne Rose du 2026-11-25.
+//
+// Par défaut, tout tient dans une seule étape nommée "Gros œuvre", que
+// l'architecte peut renommer librement (ex: "Suivi complet"). Il garde
+// la possibilité d'ajouter d'autres étapes nommées librement plus tard
+// (lien "commencer une nouvelle étape", ?new=1) — jamais obligatoire.
+// Cf. demande de Rose du 14/12/2026.
 export default async function ExecutionSchedulePage({ params, searchParams }) {
   const supabase = createClient();
   const { id } = params;
@@ -34,15 +42,34 @@ export default async function ExecutionSchedulePage({ params, searchParams }) {
     redirect(`/projects/${id}`);
   }
 
-  const { data: existingMilestones } = await supabase
+  // Toutes les étapes déjà déclarées (tous noms d'étape confondus), pour
+  // savoir laquelle est en cours de remplissage par défaut. Les lignes
+  // créées avant cette fonctionnalité n'ont pas de nom d'étape : on les
+  // traite comme la phase par défaut ("Gros œuvre").
+  const { data: allExecutionMilestones } = await supabase
     .from("project_milestones")
-    .select("id, title, payment_percentage, team_phones, milestone_deliverables ( label, order_index )")
+    .select("id, title, payment_percentage, amount, team_phones, phase, paid_at, milestone_deliverables ( label, order_index )")
     .eq("project_id", id)
     .eq("artisan_id", project.artisan_id)
     .eq("track", "execution")
     .order("order_index", { ascending: true });
 
-  const initialRows = (existingMilestones || []).map((m) => ({
+  const withPhase = (allExecutionMilestones || []).map((m) => ({ ...m, phase: m.phase || DEFAULT_EXECUTION_PHASE }));
+  const distinctPhases = [];
+  withPhase.forEach((m) => {
+    if (!distinctPhases.includes(m.phase)) distinctPhases.push(m.phase);
+  });
+  const lastPhase = distinctPhases[distinctPhases.length - 1];
+  const lastPhaseFullyPaid = withPhase.length > 0 && withPhase.every((m) => m.phase !== lastPhase || m.paid_at);
+
+  // ?new=1 (lien "commencer une nouvelle étape") : on repart d'un
+  // formulaire vide, à nommer. Sinon, on corrige l'étape en cours (la
+  // dernière), ou on en commence une si aucune n'existe encore.
+  const startNewPhase = searchParams?.new === "1";
+  const targetPhase = startNewPhase ? "" : lastPhase || DEFAULT_EXECUTION_PHASE;
+  const existingMilestones = startNewPhase ? [] : withPhase.filter((m) => m.phase === targetPhase);
+
+  const initialRows = existingMilestones.map((m) => ({
     title: m.title,
     percentage: String(m.payment_percentage ?? ""),
     deliverable: (m.milestone_deliverables || [])
@@ -52,15 +79,7 @@ export default async function ExecutionSchedulePage({ params, searchParams }) {
     teamPhones: (m.team_phones || []).join(", "),
   }));
 
-  const { data: existingAmountRow } = await supabase
-    .from("project_milestones")
-    .select("amount, payment_percentage")
-    .eq("project_id", id)
-    .eq("artisan_id", project.artisan_id)
-    .eq("track", "execution")
-    .order("order_index", { ascending: true })
-    .limit(1)
-    .maybeSingle();
+  const existingAmountRow = existingMilestones[0];
   const impliedTotal =
     existingAmountRow?.payment_percentage > 0
       ? Math.round((Number(existingAmountRow.amount) * 100) / Number(existingAmountRow.payment_percentage))
@@ -81,8 +100,22 @@ export default async function ExecutionSchedulePage({ params, searchParams }) {
         <input type="hidden" name="projectId" value={project.id} />
 
         <div>
+          <label className="mb-1 block text-sm font-medium">Nom de cette étape</label>
+          <input
+            name="phaseName"
+            required
+            defaultValue={targetPhase}
+            placeholder="ex: Gros œuvre"
+            className="w-full rounded-lg border border-gray-300 p-2"
+          />
+          <p className="mt-1 text-xs text-gray-500">
+            Par défaut, tout le suivi de chantier tient dans une seule étape. Donne-lui le nom que tu veux ; tu pourras en ajouter d'autres plus tard si tu préfères découper (gros œuvre, finitions...).
+          </p>
+        </div>
+
+        <div>
           <label className="mb-1 block text-sm font-medium">
-            Montant total convenu pour le gros œuvre ({project.currency || "XOF"})
+            Montant total convenu pour cette étape ({project.currency || "XOF"})
           </label>
           <input
             type="number"
@@ -104,6 +137,12 @@ export default async function ExecutionSchedulePage({ params, searchParams }) {
           Envoyer au client
         </SubmitButton>
       </form>
+
+      {!startNewPhase && distinctPhases.length > 0 && lastPhaseFullyPaid && (
+        <a href={`/projects/${project.id}/execution-schedule?new=1`} className="mt-4 inline-block text-sm font-semibold text-brand">
+          + Commencer une nouvelle étape
+        </a>
+      )}
     </div>
   );
 }

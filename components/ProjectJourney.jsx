@@ -472,6 +472,22 @@ export default function ProjectJourney({
     (m.deliverables || []).filter((d) => (d.files || []).length > 0).map((d) => ({ ...d, milestoneTitle: m.title }))
   );
 
+  // Étapes/phases multiples : un sélecteur horizontal permet de passer de
+  // l'une à l'autre — Chef de chantier (séquence fixe) comme Architecte/
+  // Ingénieur (noms libres, cf. demande de Rose du 14/12/2026). Cette
+  // même logique sert à la fois la vue client et la vue professionnel,
+  // puisque les deux passent par ce composant avec la liste complète des
+  // étapes. Quand il n'y a qu'une seule phase (cas par défaut pour
+  // Architecte/Ingénieur), aucun onglet n'est affiché : liste verticale
+  // directe, comme avant.
+  const distinctPhases = [];
+  sortedMilestones.forEach((m) => {
+    if (m.phase && !distinctPhases.includes(m.phase)) distinctPhases.push(m.phase);
+  });
+  const hasMultiplePhases = distinctPhases.length > 1;
+  const [activePhase, setActivePhase] = useState(distinctPhases[distinctPhases.length - 1] || null);
+  const visibleMilestones = hasMultiplePhases ? sortedMilestones.filter((m) => m.phase === activePhase) : sortedMilestones;
+
   return (
     <div className="flex flex-col">
       {/* Juste une ligne verticale en pointillés, un point par étape, et
@@ -519,7 +535,24 @@ export default function ProjectJourney({
         hasLineBelow={sortedMilestones.length > 0}
       />
 
-      {sortedMilestones.map((m, i) => {
+      {hasMultiplePhases && (
+        <div className="mb-4 ml-12 flex gap-2 overflow-x-auto pb-1">
+          {distinctPhases.map((p) => (
+            <button
+              key={p}
+              type="button"
+              onClick={() => setActivePhase(p)}
+              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold whitespace-nowrap ${
+                p === activePhase ? "bg-brand text-white" : "bg-gray-100 text-gray-500"
+              }`}
+            >
+              {PROJECT_PHASE_LABELS[p] || p}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {visibleMilestones.map((m, i) => {
         const milestoneAppointments = appointmentsByMilestone[m.id] || [];
         const callIsMandatory = MANDATORY_CALL_TRADES.includes(trade);
         // La possibilité de passer l'appel est toujours affichée, pour
@@ -530,19 +563,18 @@ export default function ProjectJourney({
         const hasBlockingRequirement = callIsMandatory && !hasCompletedCall;
         const status = m.is_completed ? "Validée" : m.paid_at ? "Payée, à valider" : "En cours";
         const education = educationByTitle?.[m.title];
-        const isLast = i === sortedMilestones.length - 1;
+        const isLast = i === visibleMilestones.length - 1;
         // Le livrable est désormais attendu à CHAQUE étape (plus seulement
         // pour les métiers à document unique/final) : c'est la base de la
         // nouvelle règle "document déposé + client payé" avant de pouvoir
         // valider l'étape.
 
         const isDone = m.paid_at || m.is_completed;
-        // Chef de chantier uniquement : chantier découpé en phases
-        // (gros œuvre → second œuvre → finitions), chacune avec son
-        // propre échéancier — on l'indique clairement dès que la phase
-        // change d'une étape à l'autre (demande de Rose du 14/12/2026).
-        const showPhaseHeader =
-          trade === "Chef de chantier" && m.phase && (i === 0 || sortedMilestones[i - 1].phase !== m.phase);
+        // Quand il n'y a qu'une seule phase, pas d'onglets (cf. plus haut)
+        // mais on indique quand même son nom une fois, en haut de la
+        // liste — utile pour Architecte/Ingénieur qui l'ont renommée.
+        // Dès qu'il y en a plusieurs, les onglets suffisent à l'indiquer.
+        const showPhaseHeader = !hasMultiplePhases && m.phase && i === 0;
         return (
           <div key={m.id}>
             {showPhaseHeader && (

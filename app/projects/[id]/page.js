@@ -298,7 +298,7 @@ export default async function ProjectPage({ params, searchParams }) {
   // et du chef de chantier délégué (RLS) — jamais des autres.
   const { data: executionMilestones } = await supabase
     .from("project_milestones")
-    .select("id, title, amount, payment_percentage, paid_at, artisan_id")
+    .select("id, title, amount, payment_percentage, paid_at, artisan_id, phase")
     .eq("project_id", id)
     .eq("track", "execution")
     .order("order_index", { ascending: true });
@@ -976,38 +976,80 @@ export default async function ProjectPage({ params, searchParams }) {
           )}
 
           {/* Suivi de chantier (gros œuvre) d'un architecte : échéancier à
-              part de ses honoraires, mais toujours payé à lui. */}
+              part de ses honoraires, mais toujours payé à lui. Par
+              défaut une seule étape ("Gros œuvre"), mais l'architecte
+              peut la renommer et en ajouter d'autres (cf.
+              execution-schedule) : dès qu'il y en a plusieurs, un
+              sélecteur horizontal permet de passer de l'une à l'autre,
+              comme le fil du client. Demande de Rose du 14/12/2026. */}
           {(executionMilestones?.length > 0 || isArchitectWithSupervision || isDelegatedSiteManager) && (
             <div className="mb-6 rounded-lg bg-white shadow-card p-4">
-              <p className="mb-3 text-xs font-bold uppercase tracking-wide text-gray-400">
-                Suivi de chantier (gros œuvre)
-              </p>
+              <p className="mb-3 text-xs font-bold uppercase tracking-wide text-gray-400">Suivi de chantier</p>
 
-              {(executionMilestones || []).length > 0 ? (
-                <ul className="flex flex-col gap-2">
-                  {executionMilestones.map((m) => (
-                    <li key={m.id} className="flex items-center justify-between rounded-lg bg-gray-50 p-3 text-sm">
-                      <div>
-                        <p className="font-semibold text-ink">{m.title}</p>
-                        <p className="text-gray-500">
-                          {m.payment_percentage}% · {Number(m.amount || 0).toLocaleString("fr-FR")} {project.currency || "XOF"}
-                          {m.paid_at ? " · Payé" : " · En attente de paiement"}
-                        </p>
+              {(() => {
+                const executionWithPhase = (executionMilestones || []).map((m) => ({
+                  ...m,
+                  phase: m.phase || "Gros œuvre",
+                }));
+                const executionPhases = [];
+                executionWithPhase.forEach((m) => {
+                  if (!executionPhases.includes(m.phase)) executionPhases.push(m.phase);
+                });
+                const hasMultipleExecutionPhases = executionPhases.length > 1;
+                const activeExecutionPhase =
+                  hasMultipleExecutionPhases && executionPhases.includes(searchParams?.executionPhase)
+                    ? searchParams.executionPhase
+                    : executionPhases[executionPhases.length - 1];
+                const visibleExecutionMilestones = hasMultipleExecutionPhases
+                  ? executionWithPhase.filter((m) => m.phase === activeExecutionPhase)
+                  : executionWithPhase;
+
+                return (
+                  <>
+                    {hasMultipleExecutionPhases && (
+                      <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
+                        {executionPhases.map((p) => (
+                          <Link
+                            key={p}
+                            href={`/projects/${project.id}?executionPhase=${encodeURIComponent(p)}#execution`}
+                            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold whitespace-nowrap ${
+                              p === activeExecutionPhase ? "bg-brand text-white" : "bg-gray-100 text-gray-500"
+                            }`}
+                          >
+                            {p}
+                          </Link>
+                        ))}
                       </div>
-                      {isClient && !m.paid_at && (
-                        <Link
-                          href={`/projects/${project.id}/milestones/${m.id}/payer`}
-                          className="shrink-0 rounded-md bg-forest px-3 py-1.5 text-xs font-bold text-white hover:bg-forest-dark"
-                        >
-                          Effectuer le virement pour valider l'étape
-                        </Link>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-sm text-gray-500">Aucune étape déclarée pour l'instant.</p>
-              )}
+                    )}
+
+                    {visibleExecutionMilestones.length > 0 ? (
+                      <ul id="execution" className="flex flex-col gap-2">
+                        {visibleExecutionMilestones.map((m) => (
+                          <li key={m.id} className="flex items-center justify-between rounded-lg bg-gray-50 p-3 text-sm">
+                            <div>
+                              <p className="font-semibold text-ink">{m.title}</p>
+                              <p className="text-gray-500">
+                                {m.payment_percentage}% · {Number(m.amount || 0).toLocaleString("fr-FR")} {project.currency || "XOF"}
+                                {m.paid_at ? " · Payé" : " · En attente de paiement"}
+                              </p>
+                            </div>
+                            {isClient && !m.paid_at && (
+                              <Link
+                                href={`/projects/${project.id}/milestones/${m.id}/payer`}
+                                className="shrink-0 rounded-md bg-forest px-3 py-1.5 text-xs font-bold text-white hover:bg-forest-dark"
+                              >
+                                Effectuer le virement pour valider l'étape
+                              </Link>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-sm text-gray-500">Aucune étape déclarée pour l'instant.</p>
+                    )}
+                  </>
+                );
+              })()}
 
               {(isArchitectWithSupervision || isDelegatedSiteManager) && (
                 <Link

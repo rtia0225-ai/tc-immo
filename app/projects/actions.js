@@ -463,6 +463,11 @@ export async function submitExecutionSchedule(formData) {
   const milestonePercentages = formData.getAll("milestonePercentage");
   const milestoneDeliverables = formData.getAll("milestoneDeliverable");
   const milestoneTeamPhones = formData.getAll("milestoneTeamPhones");
+  // Nom de l'étape (par défaut "Gros œuvre", renommable) : l'architecte
+  // garde la possibilité d'en ajouter d'autres librement nommées plus
+  // tard (cf. execution-schedule/page.js, lien "nouvelle étape"). Demande
+  // de Rose du 14/12/2026.
+  const phase = (formData.get("phaseName") || "").trim() || "Gros œuvre";
 
   const {
     data: { user },
@@ -481,14 +486,22 @@ export async function submitExecutionSchedule(formData) {
     redirect(`/projects/${projectId}`);
   }
 
-  // Resoumission : on repart propre, mais seulement sur ce track — on ne
-  // touche jamais à l'échéancier d'honoraires de l'architecte (track NULL).
-  await supabase
+  // Resoumission : on repart propre, mais seulement sur ce track ET sur
+  // cette étape précise — une étape déjà close (payée) ne doit jamais
+  // être touchée quand on remplit ou corrige une étape suivante. Les
+  // lignes historiques sans nom d'étape sont traitées comme "Gros œuvre".
+  const { data: existingForTrack } = await supabase
     .from("project_milestones")
-    .delete()
+    .select("id, phase")
     .eq("project_id", projectId)
     .eq("artisan_id", project.artisan_id)
     .eq("track", "execution");
+  const idsToDelete = (existingForTrack || [])
+    .filter((m) => (m.phase || "Gros œuvre") === phase)
+    .map((m) => m.id);
+  if (idsToDelete.length > 0) {
+    await supabase.from("project_milestones").delete().in("id", idsToDelete);
+  }
 
   const totalAmount = Number(amount) || 0;
   const milestoneRows = milestoneTitles.map((t, i) => {
@@ -501,6 +514,7 @@ export async function submitExecutionSchedule(formData) {
       project_id: projectId,
       artisan_id: project.artisan_id,
       track: "execution",
+      phase,
       title: t,
       order_index: i + 1,
       payment_percentage: pct,
@@ -524,14 +538,14 @@ export async function submitExecutionSchedule(formData) {
   await logTimelineEvent(supabase, {
     projectId,
     eventType: "addition_requested",
-    title: "Échéancier d'exécution (gros œuvre) envoyé pour validation",
+    title: `Échéancier d'exécution envoyé pour validation (${phase})`,
     actorId: user.id,
   });
 
   await sendPush(
     project.client_id,
     "Échéancier d'exécution à valider",
-    `L'échéancier de suivi de chantier pour "${project.title}" est prêt. Vérifie qu'il correspond bien à ce que vous avez convenu.`,
+    `L'échéancier de suivi de chantier (${phase}) pour "${project.title}" est prêt. Vérifie qu'il correspond bien à ce que vous avez convenu.`,
     `/projects/${projectId}`
   );
 
