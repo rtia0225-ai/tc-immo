@@ -63,7 +63,7 @@ export default function ArtisanRegistrationExtras({ technicians, interviewSlots,
 
         <TradeAndServices onTradeChange={setTrade} />
         {requiresInterview && <InterviewSlotPicker slots={interviewSlots} />}
-        {children}
+        {typeof children === "function" ? children(trade) : children}
       </div>
     </>
   );

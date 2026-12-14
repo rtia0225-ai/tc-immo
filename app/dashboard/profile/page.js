@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { updateArtisanProfile, addArtisanPhoto, deleteArtisanPhoto, uploadAvatar, updateClientProfile } from "./actions";
-import { CI_CITIES, CONSTRUCTION_SERVICES, MAX_REALISATION_PHOTOS } from "@/lib/constants";
+import { CI_CITIES, CONSTRUCTION_SERVICES, MAX_REALISATION_PHOTOS, BIO_EXAMPLES } from "@/lib/constants";
 import FileInputButton from "@/components/FileInputButton";
 import DirectUploadForm from "@/components/DirectUploadForm";
 import TradeAndServices from "@/components/TradeAndServices";
@@ -256,7 +256,7 @@ export default async function ProfileEditPage({ searchParams }) {
                 name="bio"
                 rows={6}
                 defaultValue={artisan?.bio || ""}
-                placeholder="ex : Maçon depuis 8 ans, j'ai dirigé la construction de 12 villas à Abidjan et Bingerville, dont une maison à étage de 180m². Je travaille avec une équipe de 4 personnes et je livre toujours dans les délais convenus avec le client..."
+                placeholder={BIO_EXAMPLES[artisan?.trade] || BIO_EXAMPLES.default}
                 className="w-full rounded-lg border border-gray-300 p-2"
               />
               <p className="mt-1 text-xs text-gray-500">

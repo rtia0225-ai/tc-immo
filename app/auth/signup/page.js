@@ -1,6 +1,6 @@
 import { signup } from "../actions";
 import Link from "next/link";
-import { CI_CITIES } from "@/lib/constants";
+import { CI_CITIES, BIO_EXAMPLES } from "@/lib/constants";
 import ArtisanRegistrationExtras from "@/components/ArtisanRegistrationExtras";
 import CitySelect from "@/components/CitySelect";
 import CountryAndCitySelect from "@/components/CountryAndCitySelect";
@@ -175,45 +175,49 @@ export default async function SignupPage({ searchParams }) {
             interviewSlots={interviewSlots}
             skipInterview={inviteValid}
           >
-            <div>
-              <label className="mb-2 block text-sm font-medium">Mobilité</label>
-              <div className="flex flex-col gap-2">
-                <label className="flex items-center gap-2 text-sm">
-                  <input type="radio" name="mobilityScope" value="all" defaultChecked />
-                  Disponible partout en Côte d'Ivoire
-                </label>
-                <label className="flex items-center gap-2 text-sm">
-                  <input type="radio" name="mobilityScope" value="selected" />
-                  Villes spécifiques uniquement
-                </label>
-              </div>
-              <div className="mt-2">
-                <CitySelect cities={CI_CITIES} name="mobilityCities" multiple placeholder="Ajouter une ville..." />
-              </div>
-            </div>
+            {(trade) => (
+              <>
+                <div>
+                  <label className="mb-2 block text-sm font-medium">Mobilité</label>
+                  <div className="flex flex-col gap-2">
+                    <label className="flex items-center gap-2 text-sm">
+                      <input type="radio" name="mobilityScope" value="all" defaultChecked />
+                      Disponible partout en Côte d'Ivoire
+                    </label>
+                    <label className="flex items-center gap-2 text-sm">
+                      <input type="radio" name="mobilityScope" value="selected" />
+                      Villes spécifiques uniquement
+                    </label>
+                  </div>
+                  <div className="mt-2">
+                    <CitySelect cities={CI_CITIES} name="mobilityCities" multiple placeholder="Ajouter une ville..." />
+                  </div>
+                </div>
 
-            <div>
-              <label className="mb-1 block text-sm font-medium">Description</label>
-              <textarea
-                name="bio"
-                rows={5}
-                placeholder="ex : Maçon depuis 8 ans, j'ai dirigé la construction de 12 villas à Abidjan et Bingerville, dont une maison à étage de 180m². Je travaille avec une équipe de 4 personnes et je livre toujours dans les délais convenus avec le client..."
-                className="w-full rounded-lg border border-gray-300 p-2"
-              />
-              <p className="mt-1 text-xs text-gray-500">
-                Au moins un petit paragraphe (pas de description trop courte comme « maçon sérieux »).
-              </p>
-            </div>
+                <div>
+                  <label className="mb-1 block text-sm font-medium">Description</label>
+                  <textarea
+                    name="bio"
+                    rows={5}
+                    placeholder={BIO_EXAMPLES[trade] || BIO_EXAMPLES.default}
+                    className="w-full rounded-lg border border-gray-300 p-2"
+                  />
+                  <p className="mt-1 text-xs text-gray-500">
+                    Au moins un petit paragraphe (pas de description trop courte comme « maçon sérieux »).
+                  </p>
+                </div>
 
-            <div>
-              <label className="mb-1 block text-sm font-medium">Années d'expérience</label>
-              <input type="number" name="yearsExperience" min="0" defaultValue="0" className="w-full rounded-lg border border-gray-300 p-2" />
-            </div>
+                <div>
+                  <label className="mb-1 block text-sm font-medium">Années d'expérience</label>
+                  <input type="number" name="yearsExperience" min="0" defaultValue="0" className="w-full rounded-lg border border-gray-300 p-2" />
+                </div>
 
-            <div>
-              <label className="mb-1 block text-sm font-medium">Tarification</label>
-              <textarea name="pricingInfo" rows={2} placeholder="ex: 25 000 XOF / jour, ou sur devis par contrat" className="w-full rounded-lg border border-gray-300 p-2" />
-            </div>
+                <div>
+                  <label className="mb-1 block text-sm font-medium">Tarification</label>
+                  <textarea name="pricingInfo" rows={2} placeholder="ex: 25 000 XOF / jour, ou sur devis par contrat" className="w-full rounded-lg border border-gray-300 p-2" />
+                </div>
+              </>
+            )}
           </ArtisanRegistrationExtras>
         )}
 
