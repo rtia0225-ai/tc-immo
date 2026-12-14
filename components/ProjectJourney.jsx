@@ -634,6 +634,10 @@ export default function ProjectJourney({
                       const files = d.files || [];
                       const approvedFiles = files.filter((f) => f.signedUrl);
                       const pendingCount = files.filter((f) => !f.signedUrl && f.review_status === "needs_manual_review").length;
+                      // Déjà vérifié (approuvé) mais pas encore visible : le
+                      // client doit d'abord payer l'étape pour le débloquer
+                      // (séquestre, cf. demande de Rose du 14/12/2026).
+                      const awaitingPaymentCount = files.filter((f) => f.isPendingPayment).length;
                       const rejectedCount = files.filter((f) => f.review_status === "rejected").length;
                       return (
                         <div key={d.id} className="flex flex-wrap items-center gap-2 rounded-md bg-gray-50 px-2 py-1 text-xs">
@@ -643,6 +647,11 @@ export default function ProjectJourney({
                               📎 {approvedFiles.length > 1 ? `Document ${idx + 1}` : "Voir le document"}
                             </a>
                           ))}
+                          {awaitingPaymentCount > 0 && (
+                            <span className="text-gray-500">
+                              🔒 {awaitingPaymentCount > 1 ? `${awaitingPaymentCount} documents prêts` : "document prêt"} — à débloquer par le virement
+                            </span>
+                          )}
                           {pendingCount > 0 && (
                             <span className="text-gray-500">
                               {pendingCount > 1 ? `${pendingCount} fichiers en cours de vérification` : "en cours de vérification"}
@@ -715,7 +724,10 @@ export default function ProjectJourney({
                   );
                 })()}
 
-                {isClient && !m.paid_at && (m.deliverables || []).length > 0 && (m.deliverables || []).every((d) => (d.files || []).some((f) => f.signedUrl)) && (
+                {isClient &&
+                  !m.paid_at &&
+                  (m.deliverables || []).length > 0 &&
+                  (m.deliverables || []).every((d) => (d.files || []).some((f) => f.signedUrl || f.isPendingPayment)) && (
                   <Link
                     href={`/projects/${projectId}/milestones/${m.id}/payer`}
                     className="mt-1 inline-block w-fit rounded-lg bg-forest px-3 py-1.5 text-xs font-bold text-white hover:bg-forest-dark"
@@ -772,6 +784,7 @@ export default function ProjectJourney({
           <div className="mt-1.5 flex flex-col gap-1.5">
             {myDeliverables.map((d) => {
               const approvedFiles = (d.files || []).filter((f) => f.signedUrl);
+              const awaitingPayment = (d.files || []).some((f) => f.isPendingPayment);
               return (
                 <div key={d.id} className="flex flex-wrap items-center gap-2 rounded-md bg-gray-50 px-2 py-1.5 text-xs">
                   <span className="font-medium text-ink">{d.label}</span>
@@ -781,6 +794,9 @@ export default function ProjectJourney({
                       {approvedFiles.length > 1 ? `Voir ${idx + 1}` : "Voir"}
                     </a>
                   ))}
+                  {approvedFiles.length === 0 && awaitingPayment && (
+                    <span className="text-gray-500">🔒 à débloquer par le virement</span>
+                  )}
                 </div>
               );
             })}

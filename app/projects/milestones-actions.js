@@ -72,13 +72,18 @@ export async function shareDossier(formData) {
   const { data: milestones } = await supabase
     .from("project_milestones")
     .select(
-      "id, milestone_deliverables ( id, label, deliverable_files ( document_url, review_status, reviewed_at, created_at ) )"
+      "id, paid_at, milestone_deliverables ( id, label, deliverable_files ( document_url, review_status, reviewed_at, created_at ) )"
     )
     .eq("project_id", projectId)
     .eq("artisan_id", sourceArtisanId);
 
-  const filesToShare = (milestones || []).flatMap((m) =>
-    (m.milestone_deliverables || []).flatMap((d) =>
+  // Séquestre : un document non encore débloqué par le paiement de son
+  // étape ne peut pas non plus être partagé vers un autre professionnel
+  // — sinon le client contournerait le paiement par ce biais. Cf.
+  // demande de Rose du 14/12/2026.
+  const filesToShare = (milestones || []).flatMap((m) => {
+    if (!m.paid_at) return [];
+    return (m.milestone_deliverables || []).flatMap((d) =>
       (d.deliverable_files || [])
         .filter((f) => f.review_status === "approved")
         .map((f) => ({
@@ -91,8 +96,8 @@ export async function shareDossier(formData) {
           document_url: f.document_url,
           document_date: f.reviewed_at || f.created_at,
         }))
-    )
-  );
+    );
+  });
 
   if (filesToShare.length === 0) {
     redirect(`/projects/${projectId}?error=${encodeURIComponent("Ce dossier ne peut pas être partagé.")}`);

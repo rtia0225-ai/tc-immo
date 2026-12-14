@@ -206,26 +206,31 @@ export default async function ProjectPage({ params, searchParams }) {
     .order("order_index", { ascending: true });
 
   // Liens signés temporaires pour les documents livrés, le bucket est
-  // privé. Le client ne voit un fichier que si la vérification
-  // (automatique ou admin) l'a approuvé — tant que c'est "en attente",
-  // seuls l'artisan qui l'a déposé et les admins y ont accès
-  // (lib/documentReview.js). Une étape peut avoir plusieurs livrables, et
-  // chaque livrable peut désormais contenir plusieurs fichiers.
+  // privé. Un fichier pas encore approuvé (vérification automatique ou
+  // admin) n'est visible que par son auteur et les admins — jamais par
+  // un autre professionnel du même projet (lib/documentReview.js).
+  //
+  // Séquestre : une fois approuvé, le client ne voit (et ne peut ouvrir)
+  // le document qu'une fois l'étape payée — avant ça, il sait qu'un
+  // document existe (indication "prêt, à débloquer"), sans pouvoir
+  // l'ouvrir. L'auteur et les admins gardent accès immédiatement, pour
+  // la vérification. Cf. demande de Rose du 14/12/2026 (déjà annoncé à
+  // l'article 6.1 du contrat Ingénieur : document non visible avant
+  // paiement, débloqué une fois le virement effectué).
   const milestonesWithDeliverables = await Promise.all(
     (allMilestones || []).map(async (m) => {
+      const isOwnerOrAdmin = isAdmin || (isArtisan && user.id === m.artisan_id);
       const deliverables = await Promise.all(
         [...(m.milestone_deliverables || [])]
           .sort((a, b) => a.order_index - b.order_index)
           .map(async (d) => {
             const files = await Promise.all(
               (d.deliverable_files || []).map(async (f) => {
-                // isArtisan seul ne suffit pas : ça couvre tous les
-                // professionnels du projet, pas seulement celui à qui ce
-                // livrable appartient — un fichier pas encore approuvé ne
-                // doit être visible que par son auteur, pas par un autre
-                // professionnel du même projet.
-                const canSee = isAdmin || (isArtisan && user.id === m.artisan_id) || f.review_status === "approved";
-                if (!canSee) return { ...f, signedUrl: null };
+                const isApproved = f.review_status === "approved";
+                const canSee = isOwnerOrAdmin || (isApproved && !!m.paid_at);
+                if (!canSee) {
+                  return { ...f, signedUrl: null, isPendingPayment: isApproved && !isOwnerOrAdmin && !m.paid_at };
+                }
                 const { data } = await supabase.storage.from("project-deliverables").createSignedUrl(f.document_url, 3600);
                 return { ...f, signedUrl: data?.signedUrl || null };
               })

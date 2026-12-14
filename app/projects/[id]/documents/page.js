@@ -55,7 +55,7 @@ export default async function ProjectDocumentsPage({ params }) {
   const { data: milestones } = await supabase
     .from("project_milestones")
     .select(
-      "id, title, artisan:artisan_id ( trade, profiles ( full_name ) ), milestone_deliverables ( label, deliverable_files ( document_url, review_status, created_at, reviewed_at ) )"
+      "id, title, paid_at, artisan:artisan_id ( trade, profiles ( full_name ) ), milestone_deliverables ( label, deliverable_files ( document_url, review_status, created_at, reviewed_at ) )"
     )
     .eq("project_id", projectId);
 
@@ -65,15 +65,16 @@ export default async function ProjectDocumentsPage({ params }) {
     .eq("project_id", projectId)
     .order("created_at", { ascending: false });
 
-  // Le client ne voit un fichier que s'il a été validé ; un professionnel
-  // ou un admin les voit tous. Un livrable peut contenir plusieurs
-  // fichiers, chacun listé séparément ici.
+  // Le client ne voit un fichier que s'il a été validé ET que l'étape a
+  // été payée (séquestre, cf. demande de Rose du 14/12/2026) ; un
+  // professionnel ou un admin les voit tous. Un livrable peut contenir
+  // plusieurs fichiers, chacun listé séparément ici.
   const milestoneDocs = (
     await Promise.all(
       (milestones || []).flatMap((m) =>
         (m.milestone_deliverables || []).flatMap((deliv) =>
           (deliv.deliverable_files || []).map(async (f) => {
-            const canSee = isAdmin || isArtisan || f.review_status === "approved";
+            const canSee = isAdmin || isArtisan || (f.review_status === "approved" && !!m.paid_at);
             if (!canSee) return null;
             const { data } = await supabase.storage.from("project-deliverables").createSignedUrl(f.document_url, 3600);
             return {
