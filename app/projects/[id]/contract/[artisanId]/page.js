@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { firstNameOnly } from "@/lib/displayName";
 import ContractSignForm from "@/components/ContractSignForm";
+import ContractDocument from "@/components/ContractDocument";
 
 export default async function ContractPage({ params, searchParams }) {
   const supabase = createClient();
@@ -93,8 +94,8 @@ export default async function ContractPage({ params, searchParams }) {
         <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-600">{searchParams.error}</p>
       )}
 
-      <div className="mt-6 whitespace-pre-line rounded-lg bg-white shadow-card p-6 text-sm leading-relaxed text-ink">
-        {contract.content}
+      <div className="mt-6">
+        <ContractDocument paragraphs={contract.content.split("\n\n")} />
       </div>
 
       <div className="mt-6 grid gap-2 text-sm sm:grid-cols-2">

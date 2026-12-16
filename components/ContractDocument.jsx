@@ -4,8 +4,10 @@
 // Rose du 08/12/2026 : "je veux que le client ait l'impression d'être
 // dans un fichier PDF", le même format que le document qu'elle fournit.
 // Reprend les règles de mise en forme du skill contrat-pro-tcholding-immo.
-// Propre aux contrats professionnels (architecte/ingénieur/chef de
-// chantier) : le NDA et le contrat tripartite restent sur NdaDocument.
+// Utilisé pour les contrats de partenariat professionnel (architecte/
+// ingénieur/chef de chantier) et, depuis le 16/12/2026, pour le contrat
+// tripartite de chaque projet (lib/projectContract.js) — le NDA reste sur
+// NdaDocument.
 function renderInlineBold(line, keyPrefix) {
   const parts = line.split(/\*\*(.+?)\*\*/g);
   return parts.map((part, i) =>
@@ -18,7 +20,7 @@ function ContractParagraph({ text }) {
   const fullMatch = trimmed.match(/^\*\*(.+)\*\*$/);
   const fullBold = fullMatch ? fullMatch[1] : null;
 
-  if (fullBold === "CONTRAT DE PARTENARIAT") {
+  if (fullBold === "CONTRAT DE PARTENARIAT" || fullBold === "CONTRAT DE COLLABORATION TRIPARTITE") {
     return (
       <h1 className="text-center font-heading text-lg font-bold uppercase tracking-wide text-ink">{fullBold}</h1>
     );

@@ -8,7 +8,7 @@ import { logTimelineEvent } from "@/lib/projectTimeline";
 import { sendPush } from "@/lib/notifications";
 import { firstNameOnly } from "@/lib/displayName";
 import { sendEmail } from "@/lib/email";
-import { buildContractContent } from "@/lib/projectContract";
+import { buildContractContent, formatClientContact } from "@/lib/projectContract";
 import { onSimulationScheduleSubmitted } from "@/lib/simulation";
 import { ndaPlainText } from "@/lib/legalDocuments";
 
@@ -590,7 +590,11 @@ export async function validateMilestoneSchedule(formData) {
     .eq("phase", project.phase || "gros_oeuvre")
     .order("order_index", { ascending: true });
 
-  const { data: clientProfile } = await supabase.from("profiles").select("full_name").eq("id", user.id).single();
+  const { data: clientProfile } = await supabase
+    .from("profiles")
+    .select("full_name, phone, city, country, home_address_text")
+    .eq("id", user.id)
+    .single();
   const { data: artisanData } = await supabase
     .from("artisan_profiles")
     .select("trade, profiles ( full_name )")
@@ -600,6 +604,7 @@ export async function validateMilestoneSchedule(formData) {
   const phaseLabel = artisanData?.trade === "Chef de chantier" ? PROJECT_PHASE_LABELS[project.phase || "gros_oeuvre"] : null;
   const contractContent = buildContractContent({
     clientName: clientProfile?.full_name,
+    clientContact: formatClientContact(clientProfile || {}),
     artisanName: artisanData?.profiles?.full_name,
     trade: artisanData?.trade,
     title: phaseLabel ? `${project.title} — ${phaseLabel}` : project.title,
@@ -1036,7 +1041,11 @@ export async function validateParticipantMilestoneSchedule(formData) {
     .eq("artisan_id", participant.artisan_id)
     .order("order_index", { ascending: true });
 
-  const { data: clientProfile } = await supabase.from("profiles").select("full_name").eq("id", user.id).single();
+  const { data: clientProfile } = await supabase
+    .from("profiles")
+    .select("full_name, phone, city, country, home_address_text")
+    .eq("id", user.id)
+    .single();
   const { data: artisanData } = await supabase
     .from("artisan_profiles")
     .select("trade, profiles ( full_name )")
@@ -1045,6 +1054,7 @@ export async function validateParticipantMilestoneSchedule(formData) {
 
   const contractContent = buildContractContent({
     clientName: clientProfile?.full_name,
+    clientContact: formatClientContact(clientProfile || {}),
     artisanName: artisanData?.profiles?.full_name,
     trade: artisanData?.trade,
     title: `${participant.project.title}, ${artisanData?.trade || "prestation complémentaire"}`,

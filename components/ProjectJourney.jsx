@@ -514,9 +514,9 @@ export default function ProjectJourney({
                 {contractSignedAt ? `Signé le ${formatDate(contractSignedAt)}` : "En attente de signature"}
               </span>
             </div>
-            {!contractSignedAt && contractHref && (
+            {contractHref && (
               <Link href={contractHref} className="mt-1 inline-block text-xs font-bold text-brand hover:underline">
-                Consulter et signer le contrat →
+                {contractSignedAt ? "Voir le contrat signé →" : "Consulter et signer le contrat →"}
               </Link>
             )}
           </div>
