@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 const LINKS = [
+  { href: "/admin/feed", label: "Activité en direct" },
   { href: "/admin/artisans", label: "Professionnels" },
   { href: "/admin/clients", label: "Clients" },
   { href: "/admin/artisan-invites", label: "Inviter un professionnel" },
