@@ -6,6 +6,15 @@ import { toggleSuspended, deleteProfile } from "../actions";
 import { CONSTRUCTION_SERVICES } from "@/lib/constants";
 import ConfirmSubmitButton from "@/components/ConfirmSubmitButton";
 
+// Filtres et tri ajoutés le 18/12/2026 (demande de Rose) : statut
+// (activé/en attente/refusé), pièce d'identité fournie ou non, tri par
+// inscription ou par dernière mise à jour. Les comptes de test/testeur/
+// simulation sont exclus par défaut (ils ont leurs propres espaces :
+// Testeurs, En attente) pour que les vraies inscriptions ne soient pas
+// noyées dedans.
+
+const STATUS_LABELS = { approved: "Activé", pending: "En attente", rejected: "Refusé" };
+
 export default async function AdminArtisansPage({ searchParams }) {
   const supabase = createClient();
   const {
@@ -22,18 +31,60 @@ export default async function AdminArtisansPage({ searchParams }) {
   if (!myProfile?.is_admin) redirect("/dashboard");
 
   const selectedTrade = searchParams?.trade || "";
+  const selectedStatus = searchParams?.status || "";
+  const selectedId = searchParams?.id || "";
+  const sort = searchParams?.sort === "updated" ? "updated" : "recent";
+  const includeTest = searchParams?.includeTest === "1";
 
   let query = supabase
     .from("artisan_profiles")
     .select(
       `id, trade, is_verified, is_suspended, is_featured, created_at,
-       profiles ( full_name, phone, city, avatar_url, id_document_url, created_at )`
+       professional_order_uploaded_at, insurance_uploaded_at,
+       profiles!inner ( full_name, phone, city, avatar_url, id_document_url, id_document_uploaded_at, approval_status, created_at, is_test_bot, is_tester, is_simulation_bot )`
     )
     .order("id", { ascending: false });
 
   if (selectedTrade) query = query.eq("trade", selectedTrade);
+  if (selectedStatus) query = query.eq("profiles.approval_status", selectedStatus);
 
-  const { data: artisans } = await query;
+  const { data: rows } = await query;
+
+  let artisans = (rows || []).filter(
+    (a) => includeTest || (!a.profiles?.is_test_bot && !a.profiles?.is_tester && !a.profiles?.is_simulation_bot)
+  );
+
+  if (selectedId === "yes") artisans = artisans.filter((a) => !!a.profiles?.id_document_url);
+  if (selectedId === "no") artisans = artisans.filter((a) => !a.profiles?.id_document_url);
+
+  const lastUpdateOf = (a) => {
+    const dates = [a.profiles?.id_document_uploaded_at, a.professional_order_uploaded_at, a.insurance_uploaded_at].filter(Boolean);
+    return dates.length ? new Date(Math.max(...dates.map((d) => new Date(d)))) : null;
+  };
+
+  artisans = [...artisans].sort((a, b) => {
+    if (sort === "updated") {
+      const ua = lastUpdateOf(a);
+      const ub = lastUpdateOf(b);
+      if (!ua && !ub) return 0;
+      if (!ua) return 1;
+      if (!ub) return -1;
+      return ub - ua;
+    }
+    return new Date(b.profiles?.created_at || b.created_at) - new Date(a.profiles?.created_at || a.created_at);
+  });
+
+  const baseParams = (overrides = {}) => {
+    const p = new URLSearchParams({
+      ...(selectedTrade && { trade: selectedTrade }),
+      ...(selectedStatus && { status: selectedStatus }),
+      ...(selectedId && { id: selectedId }),
+      sort,
+      ...(includeTest && { includeTest: "1" }),
+      ...overrides,
+    });
+    return `/admin/artisans?${p.toString()}`;
+  };
 
   return (
     <div>
@@ -45,11 +96,11 @@ export default async function AdminArtisansPage({ searchParams }) {
               Professionnels inscrits ({artisans?.length || 0})
             </h1>
             <p className="mt-1 text-sm text-gray-500">
-              Triés du plus récent au plus ancien.
+              {sort === "updated" ? "Triés par dernière mise à jour." : "Triés du plus récent inscrit au plus ancien."}
             </p>
           </div>
 
-          <form action="/admin/artisans" className="flex items-center gap-2">
+          <form action="/admin/artisans" className="flex flex-wrap items-center gap-2">
             <select
               name="trade"
               defaultValue={selectedTrade}
@@ -60,6 +111,37 @@ export default async function AdminArtisansPage({ searchParams }) {
                 <option key={s} value={s}>{s}</option>
               ))}
             </select>
+            <select
+              name="status"
+              defaultValue={selectedStatus}
+              className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-ink"
+            >
+              <option value="">Tous les statuts</option>
+              <option value="approved">Activé</option>
+              <option value="pending">En attente</option>
+              <option value="rejected">Refusé</option>
+            </select>
+            <select
+              name="id"
+              defaultValue={selectedId}
+              className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-ink"
+            >
+              <option value="">Pièce d'identité : toutes</option>
+              <option value="yes">Pièce d'identité fournie</option>
+              <option value="no">Pièce d'identité manquante</option>
+            </select>
+            <select
+              name="sort"
+              defaultValue={sort}
+              className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-ink"
+            >
+              <option value="recent">Tri : inscription récente</option>
+              <option value="updated">Tri : mise à jour récente</option>
+            </select>
+            <label className="flex items-center gap-1.5 text-xs font-medium text-gray-500">
+              <input type="checkbox" name="includeTest" value="1" defaultChecked={includeTest} />
+              Inclure comptes de test
+            </label>
             <button
               type="submit"
               className="rounded-lg bg-brand px-4 py-2 text-sm font-bold text-white hover:bg-brand-dark"
@@ -77,8 +159,10 @@ export default async function AdminArtisansPage({ searchParams }) {
         )}
 
         <div className="mt-6 flex flex-col gap-2">
+          {artisans?.length === 0 && <p className="text-sm text-gray-500">Aucun professionnel ne correspond à ces filtres.</p>}
           {artisans?.map((a) => {
-            const returnTo = `/admin/artisans${selectedTrade ? `?trade=${encodeURIComponent(selectedTrade)}` : ""}`;
+            const returnTo = baseParams();
+            const lastUpdate = lastUpdateOf(a);
             return (
               <div
                 key={a.id}
@@ -98,7 +182,10 @@ export default async function AdminArtisansPage({ searchParams }) {
                   )}
                   <div className="min-w-0">
                     <p className="truncate text-sm font-bold text-ink">{a.profiles?.full_name}</p>
-                    <p className="truncate text-xs text-gray-500">{a.trade} · {a.profiles?.city}</p>
+                    <p className="truncate text-xs text-gray-500">
+                      {a.trade} · {a.profiles?.city} · Inscrit le {new Date(a.profiles?.created_at || a.created_at).toLocaleDateString("fr-FR")}
+                      {sort === "updated" && lastUpdate && ` · Mis à jour le ${lastUpdate.toLocaleDateString("fr-FR")}`}
+                    </p>
                   </div>
                 </Link>
 
@@ -108,6 +195,17 @@ export default async function AdminArtisansPage({ searchParams }) {
                       ★ Mis en avant
                     </span>
                   )}
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                      a.profiles?.approval_status === "approved"
+                        ? "bg-forest-light text-forest"
+                        : a.profiles?.approval_status === "rejected"
+                          ? "bg-red-50 text-red-600"
+                          : "bg-gold/20 text-gold"
+                    }`}
+                  >
+                    {STATUS_LABELS[a.profiles?.approval_status] || a.profiles?.approval_status}
+                  </span>
                   {!a.profiles?.id_document_url && (
                     <span className="rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-bold text-red-600">
                       Pas de pièce d'identité
