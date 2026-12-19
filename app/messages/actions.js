@@ -2,7 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
-import { notifyNewMessage } from "@/lib/notifications";
+import { notifyNewMessage, notifyAdminClientMessage } from "@/lib/notifications";
 import { containsPhoneNumber, containsEmailAddress, containsExternalPlatformMention, containsFullName } from "@/lib/phoneFilter";
 import { firstNameOnly } from "@/lib/displayName";
 
@@ -137,6 +137,17 @@ export async function sendMessage(formData) {
   await Promise.all(
     participants.filter((p) => p.user_id !== user.id).map((p) => notifyNewMessage(p.user_id))
   );
+
+  // Alerte Rose par e-mail quand c'est un client qui écrit (demande du
+  // 19/12/2026), voir lib/notifications.js.
+  if (conversation && user.id === conversation.client_id) {
+    await notifyAdminClientMessage({
+      clientId: conversation.client_id,
+      artisanId: conversation.artisan_id,
+      content,
+      documentUrl,
+    });
+  }
 
   redirect(`/messages/${conversationId}`);
 }
@@ -347,6 +358,12 @@ export async function sendVoiceMessage(formData) {
 
   const { data: publicUrlData } = supabase.storage.from("voice-notes").getPublicUrl(path);
 
+  const { data: conversation } = await supabase
+    .from("conversations")
+    .select("client_id, artisan_id")
+    .eq("id", conversationId)
+    .single();
+
   await supabase.from("messages").insert({
     conversation_id: conversationId,
     sender_id: user.id,
@@ -361,6 +378,16 @@ export async function sendVoiceMessage(formData) {
   await Promise.all(
     (participantRows || []).filter((p) => p.user_id !== user.id).map((p) => notifyNewMessage(p.user_id))
   );
+
+  // Alerte Rose par e-mail quand c'est un client qui envoie la note vocale
+  // (demande du 19/12/2026), voir lib/notifications.js.
+  if (conversation && user.id === conversation.client_id) {
+    await notifyAdminClientMessage({
+      clientId: conversation.client_id,
+      artisanId: conversation.artisan_id,
+      audioUrl: publicUrlData.publicUrl,
+    });
+  }
 
   return { success: true };
 }

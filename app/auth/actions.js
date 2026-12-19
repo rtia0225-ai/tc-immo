@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { redirect } from "next/navigation";
 import { ensureProfile } from "@/lib/ensureProfile";
+import { notifyAdminNewSignup } from "@/lib/notifications";
 import { toAuthIdentity } from "@/lib/authIdentity";
 import { containsPhoneNumber, containsEmailAddress, containsExternalPlatformMention } from "@/lib/phoneFilter";
 import { countWords, minBioWordsForTrade } from "@/lib/profileCompletion";
@@ -186,6 +187,9 @@ export async function signup(prevState, formData) {
       // sauf via un lien d'invitation (déjà vérifié par Rose en direct).
       approval_status: role === "artisan" && !invite ? "pending" : "approved",
     });
+
+    // Alerte Rose par e-mail (demande du 19/12/2026), voir lib/notifications.js
+    await notifyAdminNewSignup({ fullName, role, city, country });
 
     if (role === "artisan") {
       await supabase.from("artisan_profiles").insert({

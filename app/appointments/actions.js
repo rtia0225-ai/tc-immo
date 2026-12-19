@@ -2,7 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
-import { notifyNewAppointment } from "@/lib/notifications";
+import { notifyNewAppointment, notifyAdminAppointment } from "@/lib/notifications";
 import { completeSimulationCall } from "@/lib/simulation";
 
 // Clic sur "Appeler pour faire le point" dans une simulation : pas de
@@ -108,6 +108,8 @@ export async function requestAppointment(formData) {
 
   // Notifie l'artisan (SMS + rappel), voir lib/notifications.js
   await notifyNewAppointment(appointment.id);
+  // Alerte Rose par e-mail (demande du 19/12/2026), voir lib/notifications.js
+  await notifyAdminAppointment(appointment.id);
 
   if (projectId) redirect(`/projects/${projectId}`);
 
